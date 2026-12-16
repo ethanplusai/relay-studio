@@ -8,4 +8,6 @@ clang++ -std=c++17 -O3 -IVoice Tests/VocalSweep.cpp -o build/VocalSweep
 build/VocalSweep
 swiftc -parse-as-library -swift-version 5 -import-objc-header Voice/Vocal.h build/Vocal.o -lc++ Tests/VoiceCheck.swift -o build/VoiceCheck
 build/VoiceCheck
+# The WKWebView suite requires a logged-in Mac desktop and local audio devices.
+if [[ "${1:-}" == "--headless" ]]; then exit 0; fi
 "build/TEMPU.app/Contents/MacOS/TEMPU" --check "$@"
