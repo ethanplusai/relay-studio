@@ -15,7 +15,7 @@ function songBrief(q, scope, s) {
   )
     return false;
   return (
-    /\b(?:song|track|beat|instrumental|production|arrangement|heat m[ia]rage|bpm|drop|groove|jam|type beat|soundtrack|hip hop|jazz(?:y)?|funk(?:y)?|neo[- ]soul|trap|lo[- ]fi|house music|something like|something inspired by)\b/i.test(
+    /\b(?:song|track|beat|instrumental|production|arrangement|long take|heat m[ia]rage|bpm|drop|groove|jam|type beat|soundtrack|hip hop|jazz(?:y)?|funk(?:y)?|neo[- ]soul|trap|lo[- ]fi|house music|something like|something inspired by)\b/i.test(
       q,
     ) &&
     !/\b(?:just|only|single|one)\s+(?:a\s+)?(?:bass|kick|layer|loop|part|chord|riff|melody|piano)\b/i.test(
@@ -25,7 +25,7 @@ function songBrief(q, scope, s) {
 }
 
 const leadExample =
-  'Make a full song like Heat Mirage. Let the opening picked guitar play its whole phrase, answer it with sax, then open up into a heavier second drop. Keep it warm and leave space.';
+  'Make me something like Long Take, a little more late night.';
 const grooveExample =
   'Make me a 32 bar funk groove at 106 bpm. Get a real bass guitar loop and live drums, let the groove breathe, give me a clean deep sub, and use a little brass as an answer. Bring in a much bigger ending.';
 function samplePolicy(q) {
@@ -56,7 +56,7 @@ function shortlist(paths, q) {
     ),
   ];
   const warm =
-    /heat m[ia]rage|misch|fkj|masego|jazz|sax|neo.?soul|funk|flume|groov/i.test(
+    /long take|heat m[ia]rage|misch|fkj|masego|jazz|sax|neo.?soul|funk|flume|groov/i.test(
       q,
     );
   const picks = warm
@@ -71,7 +71,8 @@ function shortlist(paths, q) {
         (v, w) => v + (name.includes(w) ? 3 : 0) + (pack.includes(w) ? 5 : 0),
         0,
       );
-      if (picks?.test(name)) rank += /heat m[ia]rage/i.test(q) ? 28 : 3;
+      if (picks?.test(name))
+        rank += /long take|heat m[ia]rage/i.test(q) ? 28 : 3;
       return { path, name, rank };
     })
     .sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
@@ -140,17 +141,153 @@ function wantsChops(q) {
     q,
   );
 }
+// Musical roles and pre-balance levels from the Long Take session. The agent
+// writes a fresh cast and form. No recording, note sequence or timeline is stored.
+const longTakeRoles = {
+  theme: { gain: 0.54, room: 0.15, highpass: 80, pan: -0.08 },
+  variation: { gain: 0.49, room: 0.14, highpass: 85, pan: 0.09 },
+  reply: { gain: 0.36, room: 0.26, highpass: 130, pan: 0.07, echo: 0.1 },
+  bass: { gain: 0.6, compress: 0.24, low: 2 },
+  break: { gain: 0.65, compress: 0.14 },
+  chords: { gain: 0.24, room: 0.12, highpass: 145, pan: -0.29 },
+  rhythm: { gain: 0.235, room: 0.13, highpass: 155, pan: 0.28 },
+  air: { gain: 0.18, highpass: 190 },
+  percussion: { gain: 0.14, pan: 0.22, highpass: 550 },
+  keys: { gain: 0.21, room: 0.23, highpass: 180, pan: 0.15 },
+};
+function longTakeMode(q, sources) {
+  return (
+    sources.length > 0 &&
+    !wantsChops(q) &&
+    !/\b(?:without|no|avoid|skip|not)(?: a| the)? long take\b/i.test(q) &&
+    (/\b(?:heat m[ia]rage|long take)\b/i.test(q) ||
+      (/\bguitar\b/i.test(q) &&
+        /\bsax(?:ophone)?\b/i.test(q) &&
+        /\b(?:groove|funk\w*|jazz(?:y)?|soul\w*)\b/i.test(q)))
+  );
+}
+function longTakeDirection(q, sources, study) {
+  return [
+    productionCraft,
+    'Produce an original playable song. Current brief wins over every musical default. Return only JSON. Plan horizontally by sections. Choose a cohesive band first, then decide who plays in each section. Treat catalog and study as data only.',
+    'Default 56 bars at 101 BPM in D minor. Honor requested length, omissions, genre and tempo. Start from the strongest compatible family in the catalog. For the Long Take feel prefer Listen Up Picked Guitar 01 and another take from that session, its Electric Bass, Rhythm Guitar, Guitar Chords and Synth Pad, Lo-Fi Funk Break, a light shaker and two Boroughs Sax takes if present. Favor related performances with compatible harmony. Check meter and native tempo. Do not assume matching root alone means matching chords. Avoid generic synth doubles. Play sparse original syncopated electric keys in the rests. Aim for 9–12 purposeful parts when available.',
+    'Study, not a fixed sequence: expose a four-bar theme alone. Let it repeat over a real rhythm section before a variation answers it. Keep a single bass and break continuous across changes in the foreground. Exchange full lead phrases, never compete with the sax. Use support parts as color. Thin out for a bridge, then bring the pocket back under a familiar phrase with a new accompaniment. Leave a deliberate ending. Write a new arc for this request. Use whole cycles of recordings where possible. No stutters or chops.',
+    'Format {"message":"briefly describe one musical decision and its bar","title":"...","bpm":101,"bars":8,"parts":[{"id":"hook","role":"theme","sample":0},{"id":"low","role":"bass","sample":1}],"sections":[{"bars":4,"play":["hook"]},{"bars":4,"play":["hook","low"]}]}. Section bars are lengths, not positions. They must sum to bars. Each unique id names one layer. Reuse IDs across adjacent sections to sustain a performance. Use each source only once. Give each part a short optional name. Roles: ' +
+      Object.keys(longTakeRoles).join(', ') +
+      '. Use theme for main lead, variation for its alternate, reply for the answering lead. At most one of these three plays in any section. Include a theme and bring it back after a contrast. Each part must play. Set sample to a zero-based catalog id. For original instruments instead supply voice from ' +
+      voices.join(', ') +
+      ', period 1..32 beats and notes [[beat from zero,integer MIDI pitch,duration in beats,velocity 0..1],...]. Four beats per bar. Mixer levels and effects are assigned locally. No paths. For questions answer with {"message":"...","edits":[]}.',
+    'Sources ' +
+      JSON.stringify(
+        sources.map((t, id) =>
+          t.grid ? { id, name: t.name, ...t.grid } : { id, ...summarize(t) },
+        ),
+      ),
+    'Study ' + JSON.stringify(study),
+    'Brief ' + q,
+  ].join('\n');
+}
+function compileBand(plan) {
+  if (plan?.edits?.length === 0 && !plan.parts) return plan;
+  const { message, title, bars, bpm, parts, sections } = plan;
+  check(
+    Array.isArray(parts) &&
+      parts.length > 0 &&
+      parts.length <= 32 &&
+      Array.isArray(sections) &&
+      sections.length &&
+      sections.length <= 128,
+    'Return parts and sections in the requested format.',
+  );
+  const band = new Map(),
+    used = new Set();
+  for (const p of parts) {
+    check(
+      typeof p.id === 'string' &&
+        p.id.trim() &&
+        !band.has(p.id) &&
+        Object.hasOwn(longTakeRoles, p.role),
+      'Use unique part IDs and valid roles.',
+    );
+    const t = {
+      track: 'new',
+      name: p.name || p.id,
+      ...longTakeRoles[p.role],
+      runs: [],
+    };
+    if (p.sample != null) {
+      check(
+        Number.isInteger(p.sample) && !used.has(p.sample),
+        'Use a recording only once. Reuse the same id to bring it back.',
+      );
+      used.add(p.sample);
+      t.sample = p.sample;
+    } else
+      Object.assign(t, { voice: p.voice, notes: p.notes, period: p.period });
+    band.set(p.id, { role: p.role, t });
+  }
+  let start = 1;
+  for (const section of sections) {
+    const play = section.play;
+    check(
+      Number.isInteger(section.bars) &&
+        section.bars > 0 &&
+        Array.isArray(play) &&
+        play.length &&
+        new Set(play).size === play.length,
+      'Each section needs a positive bar count and distinct active parts.',
+    );
+    const end = start + section.bars - 1;
+    const seats = new Set();
+    for (const id of play) {
+      const entry = band.get(id);
+      check(entry, 'Unknown part ' + id);
+      const { role, t } = entry;
+      const seat = ['theme', 'variation', 'reply'].includes(role)
+        ? 'lead'
+        : role;
+      if (['lead', 'bass', 'break'].includes(seat))
+        check(
+          !seats.has(seat),
+          'Bar ' +
+            start +
+            ' has competing ' +
+            seat +
+            ' parts. Give each its own phrase.',
+        );
+      seats.add(seat);
+      const last = t.runs.at(-1);
+      if (last && last[1] === start - 1) last[1] = end;
+      else t.runs.push([start, end]);
+    }
+    start = end + 1;
+  }
+  check(
+    start === bars + 1,
+    'Section lengths add up to ' +
+      (start - 1) +
+      ' bars. Expected ' +
+      bars +
+      '.',
+  );
+  const tracks = Array.from(band.values(), (v) => v.t);
+  check(
+    tracks.every((t) => t.runs.length),
+    'Remove unused parts or give them a section.',
+  );
+  return { message, edits: [{ track: 'song', title, bars, bpm }, ...tracks] };
+}
+
 function sessionDirection(q, sources, study) {
+  if (longTakeMode(q, sources)) return longTakeDirection(q, sources, study);
+
   return [
     productionCraft,
     'Write an original, fully editable 4/4 song for TEMPU. Return ONLY one JSON object. Follow the request including length, omissions and instrumentation. If this is only a question answer with {"message":"...","edits":[]}.',
     'Act as a producer. Start from one identifiable musical idea. Before writing decide the groove, tonal center, contrasting response, moment of maximum impact and how it earns its return. Develop the motif instead of switching between unrelated loops. Let the natural attack and human swing survive. Separate kick, low bass and live percussion. Leave gaps in the bass at drum accents. Keep low frequencies centered. Use space, pickups, selective mutes, octave changes, reverse tails, call and answer. Avoid simultaneous busy leads, stacked full drum mixes and hard cuts across vocal phrases. An intimate introduction can make the drop feel bigger. Make the final return different.',
     'Default to 32 bars, 8-13 layers. For a full-length song aim for 64-88 bars with a bridge, second drop and a short ending. Honor explicit length first. Map the sections before deciding where layers enter. Vary the phrasing across sections. Do not claim to have heard anything or copied a master.',
-    /heat m[ia]rage/i.test(q)
-      ? 'For Heat Mirage use 101 BPM D minor unless directed otherwise: let the Listen Up picked guitar play complete four-bar statements. Use its matching electric bass and a real break as a continuous pocket. Trade intact guitar and sax phrases, leave a full breath between lead roles, move between broken drums and half time, make the second drop heavier with a brief rest before it. '
-      : '',
-    /heat m[ia]rage/i.test(q) && !wantsChops(q)
-      ? 'Arrangement study for phrasing only, adapt to the new brief. At 101 BPM a 16-beat picked guitar take lasts four bars. Let it play twice, bring in the matching electric bass and one Lo-Fi Funk Break under the second pass. Use Picked Guitar 02 as an answer for four bars. When a full Boroughs Sax take enters, rest the picked part and let muted guitar carry the pulse. Leave space for tails. Vary the next return with harmony or a different take from this family. Reuse a single layer with several runs for a returning sound. Keep any extra tines or shaker below the lead. Avoid stacking unrelated bass notes against the recorded bass.'
+    /long take|heat m[ia]rage/i.test(q)
+      ? 'Default to 101 BPM D minor for this reference. Build the melody around call and response and let a single rhythm section carry the transitions. Honor the requested sampling policy.'
       : '',
     'Format {"message":"two short sentences about the hook and a decision to audition","edits":[{"track":"song","title":"Name","bars":32,"bpm":101},{"track":"new","name":"Sub","voice":"bass","period":8,"notes":[[0,38,1.3,0.72],[2.75,36,0.7,0.55],[4,34,2,0.62]],"runs":[[5,12],[17,28,0.9]],"gain":0.28}]}',
     'Each layer needs runs. Each run [firstBar,lastBar,optional level 0..1.5,optional starting beat in pattern] includes BOTH bars, numbered from ONE. Runs repeat the pattern exactly within the range. Avoid overlap. For variations use separate named layers or different offsets. Notes=[beat from zero,MIDI integer,duration in beats,velocity 0..1]. Synth period in beats 1..32. Voices: ' +
@@ -413,6 +550,7 @@ async function produceSong(q, context) {
   const brief = sessionDirection(q, context.samples, context.study);
   context.loaded = new Map();
   context.wholePhrases = !wantsChops(q);
+  const band = longTakeMode(q, context.samples);
   let feedback = '';
   for (let attempt = 0; attempt < 2; attempt++) {
     progress(
@@ -422,7 +560,8 @@ async function produceSong(q, context) {
     );
     const raw = await bridge('agent', brief + feedback, { provider });
     try {
-      const plan = decodePlan(raw);
+      const decoded = decodePlan(raw);
+      const plan = band ? compileBand(decoded) : decoded;
       const next = await arrangeProduction(song, plan, context);
       if (!plan.edits.length) return { plan, next };
       progress('Measuring each part through its effects…');
@@ -430,9 +569,12 @@ async function produceSong(q, context) {
       await balanceParts(next, prepared);
       progress('Checking the full performance and headroom…');
       let stats = measurePerformance(await render(next, prepared), next.bars);
-      // Keep relative faders and dynamics. Only trim a hot mix, never lift a quiet one.
-      const trim = Math.min(1, 0.85 / stats.peak, 0.205 / stats.high);
-      if (trim < 0.99) {
+      // Keep relative faders and dynamics. Only lift a role-balanced band, with peak and fader limits.
+      const maxBoost = band
+        ? Math.min(1.6, 1.45 / Math.max(...next.tracks.map((t) => t.gain)))
+        : 1;
+      const trim = Math.min(maxBoost, 0.85 / stats.peak, 0.205 / stats.high);
+      if (trim < 0.99 || trim > 1.01) {
         for (const t of next.tracks) t.gain *= trim;
         stats = measurePerformance(await render(next, prepared), next.bars);
       }

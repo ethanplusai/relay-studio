@@ -30,9 +30,11 @@ The agent proposes edits to the score. The app checks the layer boundary and ren
 
 ## Write a song in chat
 
-Press **⌘N** or choose **New blank session** from the project title. Type a brief or click **Start from Heat Mirage** to fill in a prompt you can change. For example,
+Press **⌘N** or choose **New blank session** from the project title. Type a brief or click **Start from Long Take** to fill in a prompt you can change. For example,
 
-> Make a full song like Heat Mirage. Let the opening picked guitar play its whole phrase, answer it with sax, then open up into a heavier second drop. Keep it warm and leave space.
+> Make me something like Long Take, a little more late night.
+
+When recordings are available, Long Take, Heat Mirage and jazzy guitar-and-sax briefs use a section plan. The agent chooses players from your local catalog and writes sections. TEMPU sustains shared parts across section boundaries, separates lead statements and sets relative levels by musical role before measuring the rendered tracks. This defaults to 56 bars and 101 BPM. Length, instrumentation and feel can be changed in chat. Explicit slicing requests and projects without usable samples use the regular producer.
 
 Song requests on an empty timeline use a separate arrangement workflow. Give it a mood, a hook to protect, and one moment to build toward. Ask for a bar count or tempo if it matters. The producer defaults to a 32-bar sketch and aims for 64–88 bars when asked for a full song. It can write up to 32 new layers, including audio slices, synth parts and Apple instruments. It searches installed Apple Loops by musical role and reads available beat counts, key signatures and tempo. The Heat Mirage example favors related guitar takes, the sax replies and the drum sources used in the original study when installed. No artist recordings are bundled.
 

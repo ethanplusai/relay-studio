@@ -82,7 +82,7 @@ function summarize(t) {
   };
 }
 async function productionContext(q, scope, composing = false) {
-  const topic = /heat m[ia]rage/i.test(researchTopic(q))
+  const topic = /long take|heat m[ia]rage/i.test(researchTopic(q))
       ? ''
       : researchTopic(q),
     samples = material(song),

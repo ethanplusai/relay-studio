@@ -511,7 +511,7 @@ function producerFixture(extra = {}) {
     .join('\n');
   return vm.runInNewContext(
     source +
-      '\n;({wantsChops,sessionDirection,songBrief,samplePolicy,shortlist,arrangeProduction,expandRuns,measurePerformance,produceSong,leadExample,stageFader,keptDirection})',
+      '\n;({longTakeMode,compileBand,wantsChops,sessionDirection,songBrief,samplePolicy,shortlist,arrangeProduction,expandRuns,measurePerformance,produceSong,leadExample,stageFader,keptDirection})',
     { ...extra },
   );
 }
@@ -627,6 +627,50 @@ test('an editable full song combines selected audio and notes without mutating t
     p.arrangeProduction(s, plan, context),
     /Invalid instrument/,
   );
+});
+test('Long Take uses available recordings and respects a different sampling brief', () => {
+  const p = producerFixture();
+  const sources = [{ grid: { beats: 16 } }];
+  for (const q of [
+    p.leadExample,
+    'Make it like Heat Mirage',
+    'jazz guitar and sax',
+  ]) {
+    assert.ok(p.longTakeMode(q, sources));
+    assert.match(p.sessionDirection(q, sources), /"sections"/);
+  }
+  assert.ok(!p.longTakeMode('Heat Mirage chopped guitar', sources));
+  assert.ok(!p.longTakeMode('Make something like Long Take', []));
+  assert.ok(!p.longTakeMode('A techno beat', sources));
+});
+test('the band keeps a continuous pocket, makes space for the reply and recalls the theme', () => {
+  const p = producerFixture();
+  const input = {
+    bars: 16,
+    bpm: 101,
+    message: 'band',
+    title: 'new',
+    parts: [
+      { id: 'g', role: 'theme', sample: 0 },
+      { id: 's', role: 'reply', sample: 1 },
+      { id: 'b', role: 'bass', sample: 2 },
+      { id: 'd', role: 'break', sample: 3 },
+    ],
+    sections: [['g'], ['g', 'b', 'd'], ['s', 'b', 'd'], ['g', 'b', 'd']].map(
+      (play) => ({ bars: 4, play }),
+    ),
+  };
+  const { edits } = p.compileBand(input);
+  assert.equal(JSON.stringify(edits[1].runs), '[[1,8],[13,16]]');
+  assert.equal(JSON.stringify(edits[3].runs), '[[5,16]]');
+  assert.equal(edits[4].gain, 0.65);
+  assert.ok(edits[2].gain < edits[1].gain);
+  assert.throws(() => p.compileBand({ ...input, bars: 20 }), /add up/);
+  for (const id of ['s', 'g', 'missing']) {
+    const bad = structuredClone(input);
+    bad.sections[0].play.push(id);
+    assert.throws(() => p.compileBand(bad));
+  }
 });
 test('the Heat Mirage preset keeps performances continuous unless slicing is requested', () => {
   const p = producerFixture();

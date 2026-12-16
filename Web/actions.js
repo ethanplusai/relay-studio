@@ -496,7 +496,7 @@ function chat() {
       ? [
           song.tracks.length
             ? 'Recreate a song by title'
-            : 'Start from Heat Mirage',
+            : 'Start from Long Take',
           'Generate a record to sample',
           song.tracks.length
             ? 'Break down this arrangement'
@@ -523,7 +523,7 @@ function chat() {
     ideas.forEach((v, i) =>
       on('idea' + i, () => {
         $('prompt').value =
-          v === 'Start from Heat Mirage'
+          v === 'Start from Long Take'
             ? leadExample
             : v === 'Build a bass-led groove'
               ? grooveExample
