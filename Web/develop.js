@@ -1,7 +1,7 @@
 // Shared musical direction for first drafts and subsequent listening passes.
 const productionCraft = [
   'Identify the shortest phrase someone would remember tomorrow. Protect its recognizable rhythm or contour. Let one other instrument answer its gaps. Try subtraction before stacking.',
-  'For a sample-led track, keep an intelligible first statement. Derive a pickup, response or turnaround from its own intervals and timing. Carry one part across section boundaries. Cut around breaths and tails. Do not combine unrelated references just to name them.',
+  'For a sample-led track, keep an intelligible first statement. Derive a pickup, response or turnaround from its own intervals and timing. Carry one part across section boundaries. Keep melodic recordings continuous by default. Unless the brief asks for slicing, trade whole takes on phrase boundaries and leave the original timing alone. For requested cuts, cut around breaths and tails. Do not combine unrelated references just to name them.',
   'For a warm guitar-led groove like Heat Mirage, let guitar and keys imply the harmony. Let bass lead into a chord change, then leave room for the kick. A sax answer should finish the thought rather than double every note. For a heavier return, contrast register, articulation and drum placement before adding density.',
   'Respect the actual brief over these examples. Check the bass against the chords, accents against the pocket, and the end of each phrase against the next downbeat. Keep deliberate repetition. A sparse refrain can beat a busy rewrite.',
 ].join('\n');

@@ -32,9 +32,11 @@ The agent proposes edits to the score. The app checks the layer boundary and ren
 
 Press **⌘N** or choose **New blank session** from the project title. Type a brief or click **Start from Heat Mirage** to fill in a prompt you can change. For example,
 
-> Make a full song like Heat Mirage. Start with a chopped guitar phrase, answer it with sax, then open up into a heavier second drop. Keep it warm and leave space.
+> Make a full song like Heat Mirage. Let the opening picked guitar play its whole phrase, answer it with sax, then open up into a heavier second drop. Keep it warm and leave space.
 
 Song requests on an empty timeline use a separate arrangement workflow. Give it a mood, a hook to protect, and one moment to build toward. Ask for a bar count or tempo if it matters. The producer defaults to a 32-bar sketch and aims for 64–88 bars when asked for a full song. It can write up to 32 new layers, including audio slices, synth parts and Apple instruments. It searches installed Apple Loops by musical role and reads available beat counts, key signatures and tempo. The Heat Mirage example favors related guitar takes, the sax replies and the drum sources used in the original study when installed. No artist recordings are bundled.
+
+**Phrasing.** New songs use continuous recorded phrases by default. Ask for “chopped guitar” or “slice the sample” to enable cuts. Existing songs retain their edits.
 
 **Choose the source material.** Ask for “MIDI only” to skip samples or “only use my references” to limit the recording pool to attached sources. If the library has no usable loops, the producer can still write notes. Apple loops are fitted locally with pitch-preserving time stretch where necessary. A pitch shift on a chop still changes its speed. Extreme stretch, harmonically unrelated samples and poor cuts can sound rough.
 
