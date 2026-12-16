@@ -348,7 +348,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
     }
     let dest = target
     let worker: DispatchQueue =
-      ["agent", "research", "split", "loops", "listenMix"].contains(op) ? .global(qos: .userInitiated) : queue
+      op == "musicAnalysis" ? tasteQueue : ["agent", "research", "split", "loops", "listenMix"].contains(op) ? .global(qos: .userInitiated) : queue
     worker.async {
       do {
         let result: Any
@@ -409,11 +409,13 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
           _ = try run(
             cli, value == "codex" ? ["login", "status"] : ["auth", "status"], timeout: 12)
           result = true
+        case "musicAnalysis": result = try musicAnalysis(value,d["part"] as? String)
+        case "tasteRead", "tasteVote", "tasteReset": result = try tasteHistory(op,value)
         case "listenMix": result = try listenToMix(value, musical: d["musical"] as? Bool == true)
         case "status":
           result = [
             "codex": binary("codex") != nil, "claude": binary("claude") != nil,
-            "listener": listenerPython() != nil,
+            "listener": listenerPython() != nil, "musicModels": modelsReady,
             "split": fm.isExecutableFile(atPath: separatorPython),
           ]
         case "research": result = try agent(d["provider"] as? String ?? "", value, research: true)

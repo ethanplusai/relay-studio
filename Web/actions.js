@@ -617,6 +617,7 @@ async function finish(keep) {
   song.chat.push({ me: false, text: keep ? 'Take kept.' : 'Edit discarded.' });
   paint();
   await persist();
+  await rememberTake(p, keep);
 }
 async function send(crated = null) {
   if (locked()) return;
@@ -638,6 +639,7 @@ async function send(crated = null) {
   $('prompt').value = '';
   chat();
   try {
+    await reloadTaste();
     const context = crated?.source
       ? { samples: [crated.source], wantsCuts: true, bounds: crated.bounds }
       : await productionContext(q, target, composing);
@@ -675,7 +677,7 @@ async function send(crated = null) {
         }
       }
     } else {
-      input += '\n' + producerInstructions(context);
+      input += '\n' + producerInstructions(context) + tasteContext();
       const direction = keptDirection(song.chat);
       if (direction.length)
         input +=
@@ -861,6 +863,7 @@ async function start() {
   }
   let saved = await bridge('restore');
   status = await bridge('status');
+  await reloadTaste();
   try {
     if (saved) await recover(saved);
     else {

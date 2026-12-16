@@ -501,7 +501,7 @@ test('preparing large sessions decodes one track at a time in mixer order', asyn
 
 function producerFixture(extra = {}) {
   const vm = require('node:vm');
-  const source = ['song', 'research', 'develop', 'producer']
+  const source = ['song', 'research', 'taste', 'develop', 'producer']
     .map((name) =>
       require('node:fs').readFileSync(
         require.resolve('../Web/' + name + '.js'),
@@ -709,7 +709,17 @@ test('out-of-range numeric controls fit the mixer, invalid data still fails', as
 function listening(extra = {}) {
   const vm = require('node:vm');
   const context = vm.createContext(extra);
-  for (const name of ['song', 'research', 'develop', 'producer', 'listen'])
+  const sendToAgent = context.bridge;
+  context.bridge = (op, ...args) =>
+    op === 'tasteRead' ? '[]' : sendToAgent(op, ...args);
+  for (const name of [
+    'song',
+    'research',
+    'taste',
+    'develop',
+    'producer',
+    'listen',
+  ])
     vm.runInContext(
       require('node:fs').readFileSync(
         require.resolve('../Web/' + name + '.js'),
@@ -999,4 +1009,80 @@ test('an approved melody reaches A/B, leaving the starting song and buffers inta
   assert.equal(c.pending.b[0], 'new');
   assert.equal(JSON.stringify(song.tracks), original);
   assert.equal(c.waiting, false);
+});
+
+test('taste follows user choices between projects and omits private details', async () => {
+  const votes = [];
+  const open = () => {
+    const app = listening({ localStorage: {} });
+    app.bridge = async (op, raw) => {
+      if (op === 'tasteVote') votes.push(JSON.parse(raw));
+      return JSON.stringify(votes);
+    };
+    return app;
+  };
+  const first = open(),
+    next = demo();
+  next.title = 'private project';
+  next.chat.push({ me: true, text: 'private prompt' });
+  next.tracks[0].name = 'private layer';
+  await first.rememberTake({ old: blank(), next }, true);
+  const second = open();
+  await second.reloadTaste();
+  assert.match(second.tasteContext(), /added/);
+  assert.doesNotMatch(JSON.stringify(votes), /private/);
+  const edit = structuredClone(next);
+  edit.tracks[0].gain = 0.01;
+  await second.rememberTake({ old: next, next: edit }, false);
+  assert.equal(votes.length, 2);
+  assert.deepEqual(votes[1].traits, [next.tracks[0].voice + ' less gain']);
+  assert.equal(votes[1].kept, false);
+  assert.match(second.tasteContext(), /"rejected":1/);
+  second.localStorage.learnTaste = 'off';
+  await second.rememberTake({ old: blank(), next }, true);
+  assert.equal(votes.length, 2);
+  assert.equal(second.tasteContext(), '');
+});
+test('equal evidence cancels, duplicate tags count once and embeddings stay local', () => {
+  const c = listening();
+  const yes = {
+    kept: true,
+    traits: ['sample chops', 'sample chops'],
+    vector: [1, 0],
+  };
+  const no = { kept: false, traits: ['sample chops'], vector: [0, 1] };
+  assert.equal(c.tasteSummary([yes, no]).length, 0);
+  const stats = c.affinity([1, 0], [yes, no]);
+  assert.equal(stats.kept.meanCosine, 1);
+  assert.equal(stats.rejected.meanCosine, 0);
+  assert.doesNotMatch(JSON.stringify(stats), /vector/);
+});
+test('review sends pitch timing and section comparisons without sending raw vectors', async () => {
+  const c = listening({ localStorage: {}, audible: () => true });
+  c.excerpts = async () => 'pcm';
+  const vector = Array(768).fill(0);
+  let vote;
+  c.bridge = async (op, raw, extra) => {
+    if (op === 'tasteVote') {
+      vote = JSON.parse(raw);
+      return '[]';
+    }
+    assert.equal(extra.part, 'pcm');
+    return JSON.stringify({
+      vector,
+      notes: [[0, 60, 1]],
+      activeSections: [0, 1, 2],
+      sectionCosines: [[1]],
+    });
+  };
+  const s = demo();
+  s.tracks[0].asset = 'test';
+  s.tracks[0].name = 'Guitar';
+  const report = await c.modelEvidence(s, [{ duration: 5 }], { duration: 100 });
+  assert.equal(report.basicPitch.track, 0);
+  assert.equal(report.basicPitch.sourceSecondsMidiDuration[0][1], 60);
+  assert.doesNotMatch(JSON.stringify(report), /vector|pcm/);
+  assert.equal(vote, undefined);
+  await c.rememberTake({ old: blank(), next: s }, false);
+  assert.equal(vote.vector.length, 768);
 });

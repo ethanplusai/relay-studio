@@ -68,6 +68,21 @@ snapshot_download("mlx-community/MOSS-Music-8B-Thinking-4bit",
 PYTHON
 ```
 
+## Musical taste across projects
+
+**Settings → Agents → Learn across projects** is on by default. Keep and Discard record decisions about proposed takes from this point forward. Existing projects contribute when you review new proposals in them. Automatic comparison winners, opening a song and playback alone never count. Pause learning to stop recording and using preferences. **Reset taste** clears the shared history without changing projects.
+
+TEMPU keeps up to 120 decisions in `~/Library/Application Support/TEMPU/Taste.json`. It compares the proposed version with its starting score, tracking traits such as instrument changes, sample chops, tempo range, phrasing and mix direction. Whole-take choices are weak evidence. Equal votes cancel and both preferred and rejected traits get space in the next brief. The selected agent gets aggregate counts. Your current request takes precedence. This personalizes prompts without training model weights.
+
+### Optional local audio analysis
+
+On an Apple silicon Mac with uv installed, run `./setup-music.sh` from this checkout and restart TEMPU. Budget roughly 3 GB including downloads. This installs a separate Python environment and verifies the pinned MERT files in `~/Library/Application Support/TEMPU Models`. Set up MOSS above to use Listen. No extra weights are bundled with the app.
+
+- [Spotify Basic Pitch](https://github.com/spotify/basic-pitch) estimates up to 48 note events in the first 12 seconds of one isolated melodic recording when available. Times refer to the source before chopping or pitching. Synth parts already have exact notes.
+- [MERT-v1-95M](https://huggingface.co/m-a-p/MERT-v1-95M) is labelled CC BY-NC 4.0. Review its noncommercial terms before using the optional model for commercial work. Listen compares three five-second windows around 12%, 50% and 82% of the mix, omitting silence. Similarity describes sound character, not quality. A take analyzed this way can contribute its local embedding when you accept or reject that preview. Other votes still contribute score traits.
+
+Raw vectors stay in the local profile. Agents can receive similarities, note estimates and section measurements during revision. The profile excludes project names, prompts and recordings. Separate from the profile, regular chat still uses the current project context as described below.
+
 ## Make your own records to sample
 
 > Generate three dusty soul records for Crate. Give each one a different keyboard hook, then flip the first one into a beat.

@@ -311,7 +311,8 @@ function settingsView(page = 'general') {
       btn('walk', 'Welcome tour', 'outline') +
       btn('keysHelp', 'Keyboard shortcuts'),
     agents:
-      '<div id="agentsPanel"></div><p>Chat sends your score, recent messages, listening notes and audio measurements to the selected agent. Artist requests may use web search. Your recordings stay local unless you approve an instrumental reference for Google.</p>',
+      '<div id="agentsPanel"></div><p>Chat sends your score, recent messages, listening notes and audio measurements to the selected agent. Artist requests may use web search. Your recordings stay local unless you approve an instrumental reference for Google.</p>' +
+      tastePanel(),
     sound:
       '<div class="prefRow"><div><strong>Music generation</strong><small>Local synth and optional Google Lyria 4</small></div>' +
       btn('musicSetup', 'Configure…', 'outline') +
@@ -359,7 +360,10 @@ function settingsView(page = 'general') {
     on('walk', () => welcome(false));
     on('keysHelp', shortcuts);
   }
-  if (page === 'agents') repaintAgents();
+  if (page === 'agents') {
+    repaintAgents();
+    bindTaste();
+  }
   if (page === 'sound') {
     on('musicSetup', musicSettings);
     on('stemHelp', () =>
@@ -543,6 +547,7 @@ async function experienceCheck(wait) {
   $('nextIntro').click();
   settingsView('agents');
   await wait();
+  check($('learnTaste') && $('clearTaste'), 'Missing taste settings');
   await bridge('shot', 'settings');
   for (const id of ['general', 'sound', 'updates']) $('tab' + id).click();
   $('modal').close();

@@ -368,7 +368,8 @@ function measurePerformance(mix, bars) {
   return { peak, rms: Math.sqrt(energy / (mix.length * 2)), high, longest };
 }
 async function produceSong(q, context) {
-  const brief = sessionDirection(q, context.samples, context.study);
+  const brief =
+    sessionDirection(q, context.samples, context.study) + tasteContext();
   context.loaded = new Map();
   let feedback = '';
   for (let attempt = 0; attempt < 2; attempt++) {

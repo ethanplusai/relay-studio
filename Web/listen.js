@@ -155,6 +155,17 @@ async function hearMix(s, bufs, label, musical = false) {
   const mix = await render(s, bufs);
   nextStep();
   const facts = listenFacts(s, mix);
+  if (status.musicModels) {
+    progress(
+      'Comparing sections with MERT and tracing source notes with Basic Pitch…',
+    );
+    try {
+      facts.models = await modelEvidence(s, bufs, mix);
+    } catch (error) {
+      facts.modelIssue = 'Extra audio analysis unavailable. ' + error.message;
+    }
+    nextStep();
+  }
   if (musical) facts.pulse = phraseEvidence(mix, s.bars);
   // Downsample once with Web Audio's band-limited conversion. MOSS consumes 16 kHz.
   const context = new OfflineAudioContext(
@@ -171,7 +182,7 @@ async function hearMix(s, bufs, label, musical = false) {
   progress('MOSS-Music is listening to ' + label + ' locally…');
   const critique = await bridge('listenMix', encode(wav(pcm)), { musical });
   nextStep();
-  return { ...facts, critique };
+  return { ...facts, critique: critique + modelSummary(facts) };
 }
 function compareGuard(a, b) {
   if (b.peak > 0.985 && b.peak > a.peak + 0.005)
@@ -227,6 +238,7 @@ async function refineMix(base, bufs, brief, first, automatic = false) {
   const context = JSON.stringify({
     brief,
     direction: keptDirection(base.chat),
+    taste: tasteContext(),
     bpm: base.bpm,
     bars: base.bars,
   });
@@ -318,6 +330,7 @@ async function reviewSession(q, mode) {
   chat();
   try {
     listenControl(true);
+    if (mode >= 2) await reloadTaste();
     const a = await hearMix(
       old,
       buffers,
