@@ -14,6 +14,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
   WKNavigationDelegate
 {
   var stemDestination: (String, URL)?
+  lazy var mic = MicController()
   var window: NSWindow!
   var web: WKWebView!
   func applicationDidFinishLaunching(_ note: Notification) {
@@ -129,7 +130,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
     if testing { DispatchQueue.main.asyncAfter(deadline: .now() + 420) { exit(2) } }
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-  func applicationWillTerminate(_ n: Notification) { queue.sync {} }
+  func applicationWillTerminate(_ n: Notification) { mic.reset();queue.sync {} }
   func webView(
     _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
@@ -176,6 +177,10 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
       return
     }
     let value = d["value"] as? String ?? ""
+    if op.hasPrefix("mic") {
+      mic.handle(op,d,reply)
+      return
+    }
     if op == "masterWav" {
       let panel = NSSavePanel()
       panel.allowedContentTypes = [.wav]
@@ -323,7 +328,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
       let name =
         [
           "crate", "editor", "export", "sound", "sampler", "welcome", "settings", "project",
-          "mixer", "create",
+          "mixer", "create", "vocals",
         ].contains(value) ? value : "studio"
       web.takeSnapshot(with: nil) { img, err in
         if let data = img?.tiffRepresentation,
@@ -428,6 +433,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         case "arrangedLoop": result = try arrangedLoop(value, bpm: d["bpm"] as? Double ?? 0)
         case "loop": result = try apple(value)
         case "import": result = try importAudio(dest!)
+        case "vocalRender": result=try vocalRender(value,d)
         case "read": result = try Data(contentsOf: asset(value)).base64EncodedString()
         case "split": result = try split(value)
         case "save":
