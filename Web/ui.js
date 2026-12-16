@@ -91,6 +91,7 @@ function position() {
     const b = $('board');
     if (
       playing &&
+      !browseTimeline &&
       zoom > 1 &&
       (x > b.scrollLeft + b.clientWidth || x < b.scrollLeft + rail - 1)
     )
@@ -207,7 +208,7 @@ function board() {
     ' layers   ·   ' +
     clock((song.bars * 240) / song.bpm) +
     '   ·   44.1 kHz';
-  $('zoom').textContent = Math.round(zoom * 100) + '%';
+  zoomReadout();
   $('length').textContent = song.bars + ' bars';
   if (!song.tracks.length) {
     el.innerHTML =
@@ -235,7 +236,7 @@ function board() {
       bar = w / song.bars,
       step = Math.max(1, 2 ** Math.ceil(Math.log2(32 / bar)));
     el.innerHTML = `<div id="lanes" style="width:${w + rail}px;--bar:${bar}px;--height:${clamp((el.clientHeight - 36) / song.tracks.length, 67, 104)}px">
-<div class="ruler"><div id="corner" class="corner">Layers <span>${song.tracks.length}</span></div><div class="times" id="times">${sequence(Math.ceil(song.bars / step), (i) => `<span style="left:${i * step * bar}px">${i * step + 1}</span>`).join('')}</div></div>
+<div class="ruler"><div id="corner" class="corner">Layers <span>${song.tracks.length}</span></div><div class="times" id="times">${sequence(Math.ceil(song.bars / step), (i) => `<span style="left:calc(var(--bar) * ${i * step})">${i * step + 1}</span>`).join('')}</div></div>
 ${song.tracks
   .map(
     (
@@ -244,17 +245,20 @@ ${song.tracks
     ) => `<div class="lane ${targets(focus).some((x) => x.track === i) ? 'chosen' : ''} ${audible(t, song) ? '' : 'silent'}" style="--c:${palette[t.color]}">
 <div class="track" id="track${i}"><div class="trackTop"><span class="instrument">${icon(voiceIcon(t))}</span><span class="name">${esc(t.name)}</span><span class="number">${String(i + 1).padStart(2, '0')}</span></div>
 <div class="trackBottom">${buttons(t, i)}${slider('gain', t, i)}<span class="meter"><em id="meter${i}"></em></span></div></div>
-<div class="regions" id="lane${i}">${t.clips.map(([a, n], j) => `<div title="Drag to move · Drag right edge to trim · Click to edit" id="clip${i}_${j}" class="clip ${selected(i, j) ? 'selected' : ''}" style="left:${(a * bar) / 4}px;width:${Math.max(2, (n * bar) / 4 - 3)}px"><canvas></canvas><span>${esc(t.name)}</span><em class="fadeIn"></em><em class="fadeOut"></em><b class="leftEdge"></b><b></b></div>`).join('')}</div></div>`,
+<div class="regions" id="lane${i}">${t.clips.map(([a, n], j) => `<div title="Drag to move · Drag right edge to trim · Click to edit" id="clip${i}_${j}" class="clip ${selected(i, j) ? 'selected' : ''}" style="left:calc(var(--bar) * ${a / 4});width:max(2px,calc(var(--bar) * ${n / 4} - 3px))"><canvas></canvas><span>${esc(t.name)}</span><em class="fadeIn"></em><em class="fadeOut"></em><b class="leftEdge"></b><b></b></div>`).join('')}</div></div>`,
   )
   .join('')}<div id="needle"></div></div>`;
+    const liveBar = () => $('times').getBoundingClientRect().width / song.bars;
     on('times', (e) =>
-      seek(((e.clientX - $('times').getBoundingClientRect().left) * 4) / bar),
+      seek(
+        ((e.clientX - $('times').getBoundingClientRect().left) * 4) / liveBar(),
+      ),
     );
     song.tracks.forEach((t, i) => {
       wireTarget($('track' + i), i, null);
       $('lane' + i).onpointerdown = (e) => {
         if (e.target === $('lane' + i) && tool === 'marquee' && !locked())
-          marquee(e, i, bar);
+          marquee(e, i, liveBar());
       };
       on('track' + i, (e) => {
         if (e.target.closest('button,input')) return;
@@ -263,7 +267,7 @@ ${song.tracks
       wireRecordDrop($('lane' + i), bar);
       $('lane' + i).ondblclick = (e) => {
         if (tool !== 'pointer' || e.target !== $('lane' + i)) return;
-        let a = Math.floor(e.offsetX / bar) * 4;
+        let a = Math.floor(e.offsetX / liveBar()) * 4;
         ci = t.clips.length;
         idx = i;
         edit((s) =>
@@ -277,7 +281,7 @@ ${song.tracks
         box.style.setProperty('--out', ((c[5] ?? 0) * 100) / c[1] + '%');
         if (c[3] === 0) box.classList.add('off');
         wireTarget(box, i, j);
-        box.onpointerdown = (e) => dragRegion(e, i, j, bar);
+        box.onpointerdown = (e) => dragRegion(e, i, j, liveBar());
       });
     });
   }

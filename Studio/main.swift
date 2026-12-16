@@ -106,7 +106,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
       CommandLine.arguments.contains("--compact")
       ? NSSize(width: 1000, height: 635)
       : NSSize(width: min(1460, screen.width - 24), height: min(900, screen.height - 28))
-    window = NSWindow(
+    window = TimelineWindow(
       contentRect: NSRect(origin: .zero, size: size),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )

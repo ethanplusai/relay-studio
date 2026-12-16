@@ -170,6 +170,7 @@ async function historyStep(redo) {
   }
 }
 function seek(at) {
+  browseTimeline = false;
   head = clamp(at, 0, song.bars * 4);
   if (playing) play();
   position();
@@ -186,7 +187,9 @@ function replace(s) {
   idx = ci = 0;
   view = 'arrange';
   cycle = false;
-  zoom = 1;
+  zoom = defaultZoom(s);
+  browseTimeline = false;
+  $('board').scrollLeft = 0;
   return commit(s);
 }
 function fresh() {
@@ -585,6 +588,13 @@ function audition(useNew, listen = false) {
   halt();
   if (listen && pending.start !== undefined) head = pending.start;
   pending.new = useNew;
+  if (
+    !pending.old.tracks.length &&
+    song !== (useNew ? pending.next : pending.old)
+  ) {
+    zoom = defaultZoom(useNew ? pending.next : pending.old);
+    browseTimeline = false;
+  }
   song = useNew ? pending.next : pending.old;
   buffers = useNew ? pending.b : pending.a;
   idx = clamp(idx, 0, Math.max(0, song.tracks.length - 1));
@@ -777,14 +787,7 @@ function setup() {
   on('undo', () => historyStep(false));
   on('redo', () => historyStep(true));
   on('dock', toggleChat);
-  on('zoomout', () => {
-    zoom = Math.max(1, zoom / 2);
-    board();
-  });
-  on('zoomin', () => {
-    zoom = Math.min(16, zoom * 2);
-    board();
-  });
+  setupTimeline();
   on('length', () =>
     ask('Song length in bars', song.bars, (n) => edit((s) => (s.bars = +n))),
   );
@@ -872,6 +875,7 @@ async function start() {
     song = window.songwriting ? blank() : demo();
     buffers = await prepare(song);
   }
+  zoom = defaultZoom(song);
   setup();
   try {
     await setupCrate();
@@ -890,6 +894,27 @@ async function testApp() {
   const wait = () => new Promise((resolve) => setTimeout(resolve, 350));
   await wait();
   await bridge('shot', 'studio');
+  const viewport = $('board');
+  const lane = $('times').getBoundingClientRect();
+  const pointer = lane.left + lane.width * 0.5;
+  pinchTimeline(pointer, lane.top + 10, Math.log(2) / 1.8);
+  check(
+    Math.abs(zoom - 2) < 0.01 &&
+      Math.abs(viewport.scrollLeft - lane.width / 2) < 3,
+    'Pinch anchor',
+  );
+  const left = viewport.scrollLeft;
+  viewport.dispatchEvent(
+    new WheelEvent('wheel', { shiftKey: true, deltaY: 50, cancelable: true }),
+  );
+  check(viewport.scrollLeft > left, 'Horizontal navigation');
+  viewport.dispatchEvent(
+    new WheelEvent('wheel', { deltaX: -20, cancelable: true }),
+  );
+  check(browseTimeline, 'Manual pan must not snap back');
+  $('fitSong').click();
+  commitZoom();
+  check(zoom === 1 && viewport.scrollLeft < 2, 'Fit timeline');
   await experienceCheck(wait);
 
   check(

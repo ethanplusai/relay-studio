@@ -158,6 +158,8 @@ Press **⌘E** and pick a destination format. The panel estimates duration and d
 
 ## Editing at speed
 
+The timeline initially shows up to 16 bars. Pinch over the arrangement or use Option + scroll to zoom around the pointer. Swipe sideways or use a horizontal wheel to pan. Shift + scroll also pans. The footer slider and +/− zoom around the visible playhead, and Fit shows the entire song. While browsing, click the ruler to resume following playback.
+
 | Tool | Gesture |
 | --- | --- |
 | Pointer · V | Move a group, Option-drag a copy, trim from either edge. Left/right arrows nudge by the Snap setting. Hold Control while dragging to bypass snapping. |

@@ -114,7 +114,7 @@
           <div class="right">
             <button id="length"></button><i></i
             ><button id="zoomout" title="Zoom out">−</button
-            ><span id="zoom"></span
+            ><input id="zoom" type="range" aria-label="Timeline zoom" min="0" max="5" step="0.01" title="Pinch or Option-scroll to zoom. Swipe sideways to pan."/><button id="fitSong" title="Fit full song" aria-label="Fit full song">Fit</button
             ><button id="zoomin" title="Zoom in">+</button>
           </div>
         </footer>
@@ -163,6 +163,7 @@
     <script src="audio.js"></script>
     <script src="midi.js"></script>
     <script src="chops.js"></script>
+    <script src="timeline.js"></script>
     <script src="ui.js"></script>
     <script src="analysis.js"></script>
     <script src="regions.js"></script>
