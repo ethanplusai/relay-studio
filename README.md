@@ -6,6 +6,20 @@
 
 Built by [Ethan](https://x.com/ethanplusai) · [MIT](LICENSE) · macOS · Local audio engine
 
+## Start with your voice
+
+**Dictate a prompt** with ⇧⌘D or the chat microphone. Wait for the timer, speak, then press Return to review the draft. Return again sends it. Escape cancels. You can replace just the highlighted words, undo the insertion or compare the original transcript. Add artist names and corrections such as `bass lab => BassLab` under **Studio → Dictation Settings**.
+
+Speech stays on your Mac. TEMPU uses an installed SpeechAnalyzer model on macOS 26 when available and requires on-device recognition on the fallback path. Dictation stops after two minutes. Only the text you send goes to your selected agent. English cleanup is optional.
+
+![TEMPU recording panel with hard tuning, monitoring, count-in and vocal controls](docs/vocals.png)
+
+**Record at the playhead** with ⌘R. Select the input in macOS Sound settings. Check levels, choose a count-in and record freely for up to five minutes or set a bar count. TEMPU records the system input as a mono 24-bit WAV. Use wired headphones and start at low volume before enabling monitoring. The processor adds about 16 ms of delay plus device and system latency. Use Offset to adjust placement. A positive value trims the start of the region.
+
+**Try “T-Pain hard tuning in F minor”** in the recording panel and click Ask. Your agent sees the prompt, current controls and suggested key. You control the microphone, monitoring and record button. Hard tune also works as a local preset. Pitch tracking works best on a single voice. Try Natural for slides or blend in some dry signal. The recorded source stays dry even if you hear the effect as you sing.
+
+**After recording**, open Voice FX to compare dry and processed playback for the layer. Select a clip and ask chat to tune only that phrase. The same processor runs in monitoring and offline rendering. **Track → Recover Last Recording** inserts the latest saved dry take on this Mac at the playhead. In-progress audio is buffered in memory until capture stops. Force quitting can lose it. Saved projects can contain the original audio.
+
 ## Opening existing projects
 
 Use **⌘O** to open either a `.tempu` project or a legacy `.relay` file. **⌘S** saves a new `.tempu` file. First launch copies autosaves, Crate metadata and audio into `~/Library/Application Support/TEMPU` if the new library is absent. It leaves the original library in place. Later edits in the two apps are independent. Existing Keychain credentials and the optional separator environment remain usable. Choose your agent again in Settings if needed.
@@ -117,7 +131,7 @@ A title gives the agent a research starting point. TEMPU does not fetch a commer
 
 ## Build on a Mac
 
-Use a recent macOS with Xcode command-line tools. Tested on Apple silicon with macOS 26 and Swift 6.2. The core app uses system frameworks, with no package manager, background server or account required for playback.
+Build with Xcode 26 and the macOS 26 SDK. The app targets macOS 14 or later. Tested on Apple silicon with macOS 26 and Swift 6.2. The core app uses system frameworks, with no package manager, background server or account required for playback.
 
 ```sh
 git clone https://github.com/ethanplusai/tempu.git
@@ -205,6 +219,6 @@ Start a separate practice session with `"build/TEMPU.app/Contents/MacOS/TEMPU" -
 
 ## Development
 
-Run `./Tests/check.sh` on a Mac with Node 22+ and an active desktop. It builds the app, runs the score tests, plays a short passage, verifies offline renders and refreshes the screenshots. Use `--compact` for a smaller test window. The optional `--integration` flag uses both signed-in agents, a local Apple Loop and the configured stem separator. It spends provider usage on synthetic score and sample requests. The test host blocks paid Google calls and uses Lyria request and response fixtures.
+Run `./Tests/check.sh` on a Mac with Node 22+ and an active desktop. It builds the app, runs the score tests, plays a short passage, verifies offline renders and refreshes the screenshots. Use `--compact` for a smaller test window. The optional `--voice-agents` flag submits a synthetic vocal-chain prompt to each signed-in agent. The offline checks exercise the Audio Unit with generated signals and use a simulated mic in the editor. They never record the room. The optional `--integration` flag uses both signed-in agents, a local Apple Loop and the configured stem separator. It spends provider usage on synthetic score and sample requests. The test host blocks paid Google calls and uses Lyria request and response fixtures.
 
 See [how the studio works](docs/architecture.md) for the edit protocol, audio path, dependencies and limitations.

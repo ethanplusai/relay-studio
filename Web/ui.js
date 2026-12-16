@@ -19,6 +19,8 @@ const paths = {
   import: 'M3 6h7l2 3h9v11H3z',
   add: 'M12 4v16M4 12h16',
   clear: 'M14 5H4v15h15v-9 M11 14l1-4 8-8 3 3-8 8z',
+  dictate:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M9 22h6',
+  recordVoice:'M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14',
   send: 'M12 20V4m-7 7 7-7 7 7',
   keys: 'M2 5h20v14H2zM7 5v8m5-8v8m5-8v8M9 13v6m6-6v6',
   wave: 'M2 12h3l3-8 5 16 4-12 2 4h3',
@@ -321,7 +323,7 @@ function detail() {
     ...(c ? ['Region'] : []),
     'Automation',
   ];
-  el.innerHTML = `<div class="tabs"><strong class="name" style="color:${palette[t.color]}">${esc(t.name)}</strong><i></i>${tabs.map((p) => btn(p, p, p === panel ? 'active' : '')).join('')}<div class="right">${btn('target', icon('target', 14) + ' Ask', focus !== null ? 'active' : '')}${btn('more', '•••')}${btn('hide', icon('close'), '', 'Close inspector')}</div></div><div id="tools"></div>`;
+  el.innerHTML = `<div class="tabs"><strong class="name" style="color:${palette[t.color]}">${esc(t.name)}</strong><i></i>${tabs.map((p) => btn(p, p, p === panel ? 'active' : '')).join('')}<div class="right">${btn('target', icon('target', 14) + ' Ask', focus !== null ? 'active' : '')}${t.asset?btn('vocalEdit','Voice FX','','Tune the selected audio'):''}${btn('more', '•••')}${btn('hide', icon('close'), '', 'Close inspector')}</div></div><div id="tools"></div>`;
   for (let p of tabs)
     on(p, () => {
       if (p === 'Region' && selected(idx, null)) return pick(idx, ci);
@@ -332,6 +334,7 @@ function detail() {
     panel = '';
     paint();
   });
+  if(t.asset)on('vocalEdit',()=>voicePanel(true));
   on('more', layerMenu);
   on('target', () => {
     if (focus === null) pick(idx, panel === 'Region' ? ci : null);

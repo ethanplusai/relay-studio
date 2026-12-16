@@ -6,6 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; media-src blob:"
     />
+    <link rel="stylesheet" href="voice.css" />
     <title>TEMPU</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="studio.css" />
@@ -19,7 +20,7 @@
       <button id="project" title="Project actions"></button>
       <div class="transport">
         <button id="rewind" title="Return to start"></button
-        ><button id="play" title="Play or pause · Space"></button
+        ><button id="recordVoice" aria-label="Record audio" title="Record audio · ⌘R"></button><button id="play" title="Play or pause · Space"></button
         ><button id="cycle" title="Loop selected region or whole song"></button>
         <div class="readout">
           <b id="time">00:00.00</b><i></i
@@ -137,6 +138,8 @@
             <div id="picks"></div>
             <button id="clearFocus">Clear</button>
           </div>
+          <div hidden id="speechBar"><meter id="speechLevel"></meter><span id="speechState" role="status"></span><button id="cancelSpeech">Cancel</button></div>
+          <button hidden id="speechRaw">Original words</button><button hidden id="speechRestore">Undo dictation</button>
           <textarea
             id="prompt"
             rows="3"
@@ -145,7 +148,7 @@
           ></textarea>
           <div class="row">
             <button id="provider"></button
-            ><button id="listen" title="Listen to the mix and review it">Listen</button><button id="send" title="Send · Return"></button>
+            ><button id="listen" title="Listen to the mix and review it">Listen</button><button id="dictate" aria-label="Dictate prompt" title="Dictate · ⇧⌘D"></button><button id="send" title="Send · Return"></button>
           </div>
         </div>
         <div id="privacy">Score & chat sent · Cloud audio by approval</div>
@@ -178,6 +181,8 @@
     <script src="producer.js"></script>
     <script src="experience.js"></script>
     <script src="listen.js"></script>
+    <script src="dictation.js"></script>
+    <script src="voice.js"></script>
     <script src="actions.js"></script>
   </body>
 </html>

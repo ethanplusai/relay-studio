@@ -45,6 +45,10 @@ extension Host {
     for (a, b) in [
       ("Play or Pause", "play"), ("Return to Start", "rewind"), ("Toggle Cycle", "cycle"),
     ] { command("Playback", a, b) }
+    command("Track", "Record Audio…", "recordVoice", "r")
+    command("Track", "Recover Last Recording", "recoverTake")
+    command("Studio", "Dictate Prompt", "dictate", "D")
+    command("Studio", "Dictation Settings…", "speechPreferences")
     command("Studio", "Focus Chat", "focus", "l")
     command("Studio", "Manage Agents…", "agents")
     divider("Studio")

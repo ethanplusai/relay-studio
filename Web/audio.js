@@ -163,7 +163,7 @@ function synth(t, beat) {
 async function sound(t, bpm) {
   const key = JSON.stringify(
     t.asset
-      ? [t.asset, t.reverse]
+      ? [t.asset, t.reverse, t.vocal]
       : [
           t.voice,
           t.notes,
@@ -190,7 +190,11 @@ async function sound(t, bpm) {
   let b,
     beat = 60 / bpm;
   if (t.asset)
-    b = await ctx.decodeAudioData(bytes(await bridge('read', t.asset)).buffer);
+    b = await ctx.decodeAudioData(
+      bytes(t.vocal
+        ? await bridge('vocalRender', t.asset, rackSettings(t.vocal))
+        : await bridge('read', t.asset)).buffer,
+    );
   else if (Object.hasOwn(programs, t.voice)) {
     let raw = await bridge('instrument', '', {
       seconds: t.period * beat,
@@ -204,7 +208,16 @@ async function sound(t, bpm) {
   } else b = synth(t, beat);
   if (t.reverse)
     for (let i = 0; i < b.numberOfChannels; i++) b.getChannelData(i).reverse();
-  if (cache.size >= 24) cache.delete(cache.keys().next().value);
+  // Auditioning many chains on a long recording should not retain every render.
+  const size = (buffer) => buffer.length * buffer.numberOfChannels * 4;
+  let bytesUsed = size(b);
+  for (const cached of cache.values()) bytesUsed += size(cached);
+  while (cache.size && (cache.size >= 24 || bytesUsed > 192 * 1024 * 1024)) {
+    const oldest = cache.keys().next().value;
+    bytesUsed -= size(cache.get(oldest));
+    cache.delete(oldest);
+  }
+  if (size(b) > 192 * 1024 * 1024) return b;
   cache.set(key, b);
   return b;
 }
@@ -371,6 +384,7 @@ function range() {
     : [0, song.bars * 4];
 }
 function play() {
+  if (dictation) return toast('Finish dictation before playback.');
   halt();
   ctx.resume();
   let [a, z] = range();

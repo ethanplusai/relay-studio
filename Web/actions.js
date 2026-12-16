@@ -49,6 +49,10 @@ function fit(s) {
   );
 }
 function locked() {
+  if (dictation) {
+    toast('Finish dictation with ⇧⌘D or cancel with Escape.');
+    return true;
+  }
   if (pending || busy || waiting) {
     toast(
       pending
@@ -175,6 +179,7 @@ function seek(at) {
   position();
 }
 function toggleChat() {
+  if (dictation) return toast('Finish dictation first.');
   document.body.classList.toggle('closed');
 }
 function replace(s) {
@@ -621,6 +626,8 @@ async function finish(keep) {
 async function send(crated = null) {
   if (locked()) return;
   let q = $('prompt').value.trim();
+  $('speechRestore').hidden = $('speechRaw').hidden = true;
+  if (q && !crated?.source && inputVoiceRequest(q)) return;
   if (!q) return;
   if (!crated?.source && song.tracks.length && listenIntent(q))
     return reviewSession(q, listenIntent(q));
@@ -758,6 +765,9 @@ function setup() {
     if ($(k))
       $(k).innerHTML =
         icon(k, k === 'mark' ? 24 : 16) + $(k).textContent.trim();
+  setupSpeech();
+  on('recordVoice', () => voicePanel(false));
+
   setupTools();
   on('play', () => {
     if (playing) {
@@ -815,7 +825,7 @@ function setup() {
   $('prompt').onkeydown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
-      send();
+      if (!e.repeat) send();
     }
   };
   document.onkeydown = (e) => {
@@ -927,6 +937,7 @@ async function testApp() {
     'Invalid exported audio or MIDI',
   );
   status.exports = exports;
+  await voiceCheck(wait);
   await checkCrate(wait);
   toast('');
   pick(1, null);

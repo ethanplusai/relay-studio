@@ -309,7 +309,7 @@ function settingsView(page = 'general') {
       toggle('studioMotion', 'Reduce animation') +
       '<p>TEMPU also follows your Mac’s motion setting.</p>' +
       btn('walk', 'Welcome tour', 'outline') +
-      btn('keysHelp', 'Keyboard shortcuts'),
+      btn('keysHelp', 'Keyboard shortcuts') + btn('speechPrefs','Dictation…','outline'),
     agents:
       '<div id="agentsPanel"></div><p>Chat sends your score, recent messages, listening notes and audio measurements to the selected agent. Artist requests may use web search. Your recordings stay local unless you approve an instrumental reference for Google.</p>',
     sound:
@@ -358,6 +358,7 @@ function settingsView(page = 'general') {
       };
     on('walk', () => welcome(false));
     on('keysHelp', shortcuts);
+    on('speechPrefs',speechPreferences);
   }
   if (page === 'agents') repaintAgents();
   if (page === 'sound') {
@@ -397,6 +398,7 @@ function shortcuts() {
     'Keyboard shortcuts',
     '<div class="prefsBody">' +
       [
+        ['Dictate / Record audio','⇧⌘D   ⌘R'],
         ['Play or pause', 'Space'],
         ['New session / Open / Save as', '⌘N   ⌘O   ⌘S'],
         ['Arrange / Mixer / Crate', '⌘1   ⌘2   ⌘3'],
@@ -495,6 +497,8 @@ function studioCommand(id) {
     return toast('Select a region first.');
   if (id === 'bounce' && !track()) return toast('Add a layer first.');
   const commands = {
+    recoverTake,
+    speechPreferences,
     settings: () => settingsView(),
     updates: () => {
       settingsView('updates');

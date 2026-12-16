@@ -11,7 +11,7 @@ let autosave = support.appendingPathComponent(
   songwriting ? "Songwriting.json" : (practice ? "Practice.json" : "Session.json"))
 let queue = DispatchQueue(label: "Studio.Files")
 final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply,
-  WKNavigationDelegate
+  NSWindowDelegate, WKNavigationDelegate
 {
   var stemDestination: (String, URL)?
   lazy var mic = MicController()
@@ -95,6 +95,8 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
           source: "window.rendering=" + (rendering ? "true" : "false")
             + ";window.checking=true;window.samplerShot="
             + (CommandLine.arguments.contains("--sampler-shot") ? "true" : "false")
+            + ";window.voiceAgents="
+            + (CommandLine.arguments.contains("--voice-agents") ? "true" : "false")
             + ";window.integration="
             + (CommandLine.arguments.contains("--integration") ? "true" : "false"),
           injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -117,6 +119,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
     window.titlebarAppearsTransparent = true
     window.isReleasedWhenClosed = false
     window.backgroundColor = NSColor(srgbRed: 0.055, green: 0.059, blue: 0.071, alpha: 1)
+    window.delegate = self
     window.contentView = web
     window.minSize = NSSize(width: 980, height: 630)
     window.center()
@@ -128,6 +131,20 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
     let root = Bundle.main.resourceURL!.appendingPathComponent("Web")
     web.loadFileURL(root.appendingPathComponent("index.html"), allowingReadAccessTo: root)
     if testing { DispatchQueue.main.asyncAfter(deadline: .now() + 420) { exit(2) } }
+  }
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    guard mic.saving || mic.take?.armed == true else { return true }
+    web.evaluateJavaScript("toast('Finish saving your recording before closing TEMPU.')")
+    NSSound.beep()
+    return false
+  }
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    guard let window else { return .terminateNow }
+    return windowShouldClose(window) ? .terminateNow : .terminateCancel
+  }
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    if mic.take?.armed == true { mic.handle("micEnd",[:]) { _,_ in } }
+    else { mic.reset() }
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func applicationWillTerminate(_ n: Notification) { mic.reset();queue.sync {} }
@@ -371,6 +388,8 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
           guard let cap = Int(value) else { throw Issue("Choose a whole number.") }
           try changeUsage(cap: cap)
           result = try usage()
+        case "lastTake": result = try lastTake()
+        case "testVoice" where testing: result = try syntheticTake()
         case "checkLyria" where testing: result = try checkLyria(Data(contentsOf: asset(value)))
         case "inspectExports" where testing:
           let files = try fm.contentsOfDirectory(at: support, includingPropertiesForKeys: nil)
