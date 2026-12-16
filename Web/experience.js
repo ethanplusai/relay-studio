@@ -402,7 +402,7 @@ function settingsView(page = 'general') {
         versions.textContent = 'View source ↗';
         note.textContent = 'Source build. Get updates from the MIT repository and rebuild locally.';
       }
-      versions.onclick = () => bridge('citation', official ? 'https://tempu.ai/releases/' : repo);
+      versions.onclick = () => bridge('citation', official ? 'https://www.tempu.app/releases/' : repo);
     });
     on('checkUpdates', async () => {
       const b = $('checkUpdates'),

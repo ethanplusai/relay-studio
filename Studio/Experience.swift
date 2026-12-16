@@ -71,7 +71,7 @@ func checkRelease(_ reply: @escaping (Any?, String?) -> Void) {
     reply(nil, "Source build. Check the repository for changes.")
     return
   }
-  let url = URL(string: "https://tempu.ai/api/release")!
+  let url = URL(string: "https://www.tempu.app/api/release/")!
   let config = URLSessionConfiguration.ephemeral
   config.timeoutIntervalForRequest = 10
   let session = URLSession(configuration: config)
