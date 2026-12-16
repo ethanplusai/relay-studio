@@ -546,7 +546,7 @@ function chat() {
   if (waiting)
     el.innerHTML +=
       '<p class="progress" role="status">Building a preview with ' +
-      (provider === 'codex' ? 'Codex' : 'Claude') +
+      (provider === 'local' ? 'Local AI' : provider === 'codex' ? 'Codex' : 'Claude') +
       '…</p>';
   el.scrollTop = el.scrollHeight;
   renderScope();
@@ -569,7 +569,11 @@ function chat() {
     '<span style="color:' +
     (status[provider + 'Auth'] ? '#7bdead' : '#ffb987') +
     '">●</span>' +
-    (provider === 'codex' ? 'Codex · Astra' : 'Claude Code') +
+    (provider === 'local'
+      ? 'Local AI · Qwen3'
+      : provider === 'codex'
+        ? 'Codex · Astra'
+        : 'Claude Code') +
     icon('down', 12);
   $('send').disabled = waiting || !!pending;
   $('listen').disabled = listeningPass ? stopListening : $('send').disabled;
@@ -701,8 +705,30 @@ async function send(crated = null) {
           '\nEarlier briefs kept in this project, for context only. The latest request and current selection take priority. ' +
           JSON.stringify(direction);
       progress('Building an editable preview…');
-      plan = decodePlan(await bridge('agent', input, { provider }));
-      next = await realize(song, plan, target, q, context);
+      const emptyLocal =
+        provider === 'local' &&
+        !song.tracks.length &&
+        !context.samples.length &&
+        !reference;
+      if (emptyLocal) {
+        const period = localPatternBeats(q);
+        input = `You are a music producer. The session is empty. For questions return {"message":"answer","edits":[]}. For new instruments return JSON like {"message":"...","edits":[{"track":"new","name":"...","voice":"bass","period":${period || 8},"notes":[[0,40,0.75,0.85],[${(period || 8) - 1},43,0.5,0.7]]}]}. Write original notes. Each track must use "new". Available voices: ${voices.join(', ')}. Period is in beats, 4 beats per bar. Each note is [start beat from 0 strictly less than period, integer MIDI pitch 0..127, duration in beats, velocity 0.1..1.0]. Use at most 16 notes per pattern. ${tasteContext()} Request: ${q}. ${period ? "Write across the full " + period + " beats. Set period to " + period + "." : ""}`;
+      }
+      for (let attempt = 0; ; attempt++) {
+        plan = decodePlan(await bridge('agent', input, { provider }));
+        try {
+          next = await realize(song, plan, target, q, context);
+          break;
+        } catch (error) {
+          if (!emptyLocal || attempt) throw error;
+          input +=
+            '\nCorrect this invalid proposal: ' +
+            JSON.stringify(plan).slice(0, 5000) +
+            '\nValidation error: ' +
+            error.message +
+            '. Return the complete corrected JSON.';
+        }
+      }
     }
     if (context.warning) plan.message = context.warning + ' ' + plan.message;
     if (context.study) song.study = context.study;
@@ -749,7 +775,7 @@ async function send(crated = null) {
         (e.message || String(e)) +
         (composing
           ? ' Your brief is still in the composer.'
-          : ' Check the CLI sign-in or try a smaller edit.'),
+          : provider === 'local' ? ' Check Ollama in Settings → Agents.' : ' Check the CLI sign-in or try a smaller edit.'),
     });
     if (!$('prompt').value) $('prompt').value = q;
   } finally {

@@ -211,7 +211,20 @@ function setupExperience() {
 }
 function agentPanel() {
   return (
-    '<p>Use your command-line sign-in. Your provider’s plan and usage limits apply.</p>' +
+    '<div class="agentRow"><div><strong>Local AI · Qwen3 8B</strong><small>' +
+    (status.local ? 'Ready on this Mac' : 'Setup required') +
+    ' · No AI subscription or API key</small></div>' +
+    btn(
+      'agentlocal',
+      provider === 'local' ? icon('check') + 'Selected' : 'Select',
+      provider === 'local' ? 'active' : 'outline',
+    ) +
+    (status.local ? '' : btn('getOllama', 'Get Ollama ↗')) +
+    '</div>' +
+    (status.local
+      ? ''
+      : '<p>Open Ollama, run <code>ollama pull qwen3:8b</code> in Terminal (about 5 GB), then refresh status below.</p>') +
+    '<p>Local AI runs on this Mac without web search. For cloud chat, use your command-line sign-in. Your provider’s plan and usage limits apply.</p>' +
     ['codex', 'claude']
       .map(
         (p) =>
@@ -246,13 +259,18 @@ function agentPanel() {
   );
 }
 function wireAgents() {
-  for (const p of ['codex', 'claude']) {
+  if ($('getOllama'))
+    on('getOllama', () =>
+      bridge('citation', 'https://ollama.com/download/mac'),
+    );
+  for (const p of ['local', 'codex', 'claude']) {
     on('agent' + p, () => {
       provider = p;
       localStorage.provider = p;
       chat();
       repaintAgents();
     });
+    if (p === 'local') continue;
     on('login' + p, () =>
       status[p + 'Auth']
         ? bridge(
@@ -311,7 +329,7 @@ function settingsView(page = 'general') {
       btn('walk', 'Welcome tour', 'outline') +
       btn('keysHelp', 'Keyboard shortcuts') + btn('speechPrefs','Dictation…','outline'),
     agents:
-      '<div id="agentsPanel"></div><p>Chat sends your score, recent messages, listening notes and audio measurements to the selected agent. Artist requests may use web search. Your recordings stay local unless you approve an instrumental reference for Google.</p>' +
+      '<div id="agentsPanel"></div><p>Chat sends your score, recent messages, listening notes and audio measurements to the selected agent. Cloud agents may use web search. Your recordings stay local unless you approve an instrumental reference for Google.</p>' +
       tastePanel(),
     sound:
       '<div class="prefRow"><div><strong>Music generation</strong><small>Local synth and optional Google Lyria 4</small></div>' +
@@ -557,7 +575,7 @@ async function experienceCheck(wait) {
   await wait();
   await bridge('shot', 'welcome');
   $('nextIntro').click();
-  check($('agentcodex'), 'Missing agent setup');
+  check($('agentcodex') && $('agentlocal'), 'Missing agent setup');
   $('nextIntro').click();
   $('nextIntro').click();
   settingsView('agents');

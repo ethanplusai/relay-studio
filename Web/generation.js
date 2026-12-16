@@ -142,7 +142,7 @@ async function musicSettings() {
   });
 }
 async function planRecords(q, n, engine) {
-  const topic = researchTopic(q);
+  const topic = provider === 'local' ? '' : researchTopic(q);
   let study = song.study || null;
   if (topic) {
     try {
@@ -175,7 +175,7 @@ async function composeRecord(q = '', source = null, fromChat = false) {
   stopCrate();
   showCrate(true);
   cloud = await bridge('lyriaStatus');
-  const initial = /lyria/i.test(q)
+  const initial = provider === 'local' ? 'local' : /lyria/i.test(q)
     ? 'lyria'
     : source?.interaction
       ? 'lyria'
@@ -208,7 +208,7 @@ async function composeRecord(q = '', source = null, fromChat = false) {
         ? '<option value="audio">Send highlighted instrumental WAV</option>'
         : '') +
       '</select></label><label><input type="checkbox" id="directed"> Let ' +
-      (provider === 'codex' ? 'Codex' : 'Claude') +
+      (provider === 'local' ? 'Local AI' : provider === 'codex' ? 'Codex' : 'Claude') +
       ' design each take using my Crate preferences</label><label><input type="checkbox" id="autoFlip"> Have the agent flip the first take into my song</label><p id="generationNote"></p>' +
       btn('createBatch', 'Review', 'light'),
     'crateDialog',

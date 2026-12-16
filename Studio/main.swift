@@ -441,7 +441,9 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         case "tasteRead", "tasteVote", "tasteReset": result = try tasteHistory(op,value)
         case "listenMix": result = try listenToMix(value, musical: d["musical"] as? Bool == true)
         case "status":
+          let local = LocalAI.ready()
           result = [
+            "local": local, "localAuth": local,
             "codex": binary("codex") != nil, "claude": binary("claude") != nil,
             "listener": listenerPython() != nil, "musicModels": modelsReady,
             "split": fm.isExecutableFile(atPath: separatorPython),

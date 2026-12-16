@@ -67,6 +67,10 @@ func run(_ path: String, _ args: [String], input: String = "", timeout: Double =
   return output
 }
 func agent(_ name: String, _ prompt: String, research: Bool = false) throws -> String {
+  if name == "local" {
+    guard !research else { throw Issue("Local AI has no web search.") }
+    return try LocalAI.reply(prompt)
+  }
   guard ["claude", "codex"].contains(name), let path = binary(name) else {
     throw Issue("Install this CLI and sign in in Terminal.")
   }

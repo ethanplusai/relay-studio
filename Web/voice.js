@@ -242,7 +242,7 @@ function voicePanel(editing = false, brief = '', io = bridge) {
        `<label>${n}<output id="o${id}"></output><input type="range" id="r${id}" min="${id === 'shift' ? -12 : 0}" max="${id === 'shift' ? 12 : id === 'speed' ? 200 : 100}" step="${id === 'shift' ? 0.1 : 1}"></label>`,
    )
    .join('')}</div>
- <div class="vask"><input type="text" maxlength="500" id="vBrief" aria-label="Ask agent for a vocal chain" placeholder="Try “T-Pain tuning in F minor, tight and bright”">${btn('vDesign', 'Ask ' + (provider === 'codex' ? 'Codex' : 'Claude'))}</div>
+ <div class="vask"><input type="text" maxlength="500" id="vBrief" aria-label="Ask agent for a vocal chain" placeholder="Try “T-Pain tuning in F minor, tight and bright”">${btn('vDesign', 'Ask ' + (provider === 'local' ? 'Local AI' : provider === 'codex' ? 'Codex' : 'Claude'))}</div>
  <small id="vStatus" role="status"></small></div>`,
     'voicePanel',
   );

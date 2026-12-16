@@ -546,9 +546,72 @@ function measurePerformance(mix, bars) {
   );
   return { peak, rms: Math.sqrt(energy / (mix.length * 2)), high, longest };
 }
+function localPatternBeats(q) {
+  const match = q.match(/\b(one|two|four|eight|sixteen|\d+)[ -]bars?\b/i);
+  if (!match) return null;
+  const bars = { one: 1, two: 2, four: 4, eight: 8, sixteen: 16 }[match[1].toLowerCase()] || Number(match[1]);
+  return bars >= 1 && bars <= 32 ? bars * 4 : null;
+}
+// Smaller models plan by role. Derive IDs, names and total length locally.
+function localCast(sources) {
+  const matches = {
+    theme: /listen up picked guitar 01/i,
+    variation: /listen up picked guitar 02/i,
+    reply: /the boroughs sax/i,
+    bass: /listen up electric bass/i,
+    break: /lo-fi funk break/i,
+    rhythm: /listen up rhythm guitar/i,
+    chords: /listen up guitar chords/i,
+    air: /listen up synth pad/i,
+    percussion: /shaker shockwave/i,
+    keys: /electric tines piano 03/i,
+  };
+  const cast = {};
+  for (const [role, pattern] of Object.entries(matches)) {
+    const id = sources.findIndex((t) => pattern.test(t.name));
+    if (id >= 0) cast[role] = id;
+  }
+  return cast;
+}
+function localBandBrief(q, sources, cast) {
+  return [
+    'Write an original arrangement. Return JSON only with title, message, bpm and sections. Default tempo 101. Message describes a specific choice.',
+    'sections must be an array of 14 strings, four bars each. Each string contains space-separated roles playing together, for example "theme bass break". Use only these roles:',
+    ...Object.entries(cast).map(
+      ([role, id]) => role + ' = ' + sources[id].name,
+    ),
+    'One lead per section (theme OR variation OR reply). Expose the theme, build a sustained bass and break pocket, trade phrases, strip back and return. Vary the supporting colors. Honor the brief.',
+    'Brief: ' + q,
+  ].join('\n');
+}
+function localBandPlan(plan, sources) {
+  const sections = plan.sections.map((line) => ({
+    bars: 4,
+    play: line.trim().split(/\s+/),
+  }));
+  const parts = [...new Set(sections.flatMap((s) => s.play))].map((role) => {
+    const sample = plan.cast[role];
+    check(
+      Number.isInteger(sample) && sources[sample],
+      'Missing source for ' + role,
+    );
+    return { id: role, role, sample, name: sources[sample].name };
+  });
+  return { ...plan, parts, sections, bars: sections.length * 4 };
+}
 async function produceSong(q, context) {
+  const cast =
+    provider === 'local' && /long take|heat m[ia]rage/i.test(q)
+      ? localCast(context.samples)
+      : {};
+  const compact =
+    longTakeMode(q, context.samples) &&
+    ['theme', 'bass', 'break'].every((role) => role in cast) &&
+    !/\b(?:[0-9]+ bars?|minutes?|seconds?|short|midi|synth only)\b/i.test(q);
   const brief =
-    sessionDirection(q, context.samples, context.study) + tasteContext();
+    (compact
+      ? localBandBrief(q, context.samples, cast)
+      : sessionDirection(q, context.samples, context.study)) + tasteContext();
   context.loaded = new Map();
   context.wholePhrases = !wantsChops(q);
   const band = longTakeMode(q, context.samples);
@@ -562,7 +625,15 @@ async function produceSong(q, context) {
     const raw = await bridge('agent', brief + feedback, { provider });
     try {
       const decoded = decodePlan(raw);
-      const plan = band ? compileBand(decoded) : decoded;
+      if (compact)
+        check(decoded.sections?.length === 14, 'Write exactly 14 sections.');
+      const plan = band
+        ? compileBand(
+            compact
+              ? localBandPlan({ ...decoded, cast }, context.samples)
+              : decoded,
+          )
+        : decoded;
       const next = await arrangeProduction(song, plan, context);
       if (!plan.edits.length) return { plan, next };
       progress('Measuring each part through its effects…');

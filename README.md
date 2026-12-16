@@ -1,6 +1,6 @@
 # TEMPU
 
-**Make music with your own coding agent.** A Mac arrangement editor with a conversation beside it. Ask Codex or Claude Code for a bass line, pull it apart in the piano roll, then take the session into Logic.
+**Make music with your own coding agent.** A Mac arrangement editor with a conversation beside it. Ask Local AI, Codex or Claude Code for a bass line, pull it apart in the piano roll, then take the session into Logic.
 
 ![TEMPU with the seven layers of Violet Hour, regions on a 16-bar timeline and Studio chat](docs/studio.png)
 
@@ -66,7 +66,7 @@ Open **Listen** beside Send. **Listen and critique** renders the mix and runs [M
 
 **Develop song** works on the writing. Clear your selection and try “Develop this song. Keep the guitar hook. Rewrite the answer so the sax leaves space, and make the last eight bars resolve.” Use **Develop new songs automatically** in Listen to run it on new compositions. Both automatic options default to off and selecting one disables the other.
 
-The selected Codex or Claude agent gets your brief, recent directions, kept requests, score and local reports. The same production guidance informs first drafts and rewrites. It covers motif development, sample phrasing, contrast, transitions and space between parts. MOSS reviews the actual render. The app also compares energy patterns across one, two and four bars. Those measurements describe rhythm and dynamics, not melodic similarity.
+The selected agent gets your brief, recent directions, kept requests, score and local reports. The same production guidance informs first drafts and rewrites. It covers motif development, sample phrasing, contrast, transitions and space between parts. MOSS reviews the actual render. The app also compares energy patterns across one, two and four bars. Those measurements describe rhythm and dynamics, not melodic similarity.
 
 Each round tries a musical edit to notes, instruments, sound design, sample regions or sections. Original audio files stay intact. A separate call compares both scores and listening reports without seeing the proposal’s sales pitch. A tie or a failed level check keeps the incumbent. A different idea can follow a loss. Development stops on a satisfactory comparison, no proposed change, two successive misses, an error or four attempts. Allow up to eight agent calls and five local reviews. Written directions such as “keep the guitar” guide the agent but do not lock tracks. Audition the result before **Keep**.
 
@@ -161,7 +161,9 @@ open "build/TEMPU.app"
 
 You can copy the built app to Applications. This is an ad-hoc signed source build. There is no notarized installer yet.
 
-For chat, install [Codex CLI](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/quickstart). Click the agent name under the composer to check sign-in or start a login in Terminal. You can also run `codex login` or `claude auth login`. The Codex route requests GPT-6.3 Astra and requires access to that model. Claude uses its CLI default. Your provider’s usage limits and billing apply.
+**Local AI** runs on your Mac without an AI subscription, API key or per-song fee. Install and open [Ollama](https://ollama.com/download/mac), run `ollama pull qwen3:8b` in Terminal (about 5 GB), then choose Settings → Agents → Refresh status → Local AI. Allow memory for the model and your audio session. After setup, try “Write a four-bar bass line in E minor” and audition the proposed edit. Local chat uses the model on 127.0.0.1:11434, skips web research and never falls back to a cloud agent. Optional Google generation is separate and may cost money. Model quality and speed vary.
+
+For cloud chat, install [Codex CLI](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/quickstart). Click the agent name under the composer to check sign-in or start a login in Terminal. You can also run `codex login` or `claude auth login`. The Codex route requests GPT-6.3 Astra and requires access to that model. Claude uses its CLI default. Your provider’s usage limits and billing apply.
 
 ## From a loop to a song
 

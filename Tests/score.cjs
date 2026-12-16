@@ -511,7 +511,7 @@ function producerFixture(extra = {}) {
     .join('\n');
   return vm.runInNewContext(
     source +
-      '\n;({longTakeMode,compileBand,wantsChops,sessionDirection,songBrief,samplePolicy,shortlist,arrangeProduction,expandRuns,measurePerformance,produceSong,leadExample,stageFader,keptDirection})',
+      '\n;({localPatternBeats,localBandPlan,productionContext,longTakeMode,compileBand,wantsChops,sessionDirection,songBrief,samplePolicy,shortlist,arrangeProduction,expandRuns,measurePerformance,produceSong,leadExample,stageFader,keptDirection})',
     { ...extra },
   );
 }
@@ -1180,4 +1180,49 @@ test('review sends pitch timing and section comparisons without sending raw vect
   assert.equal(vote, undefined);
   await c.rememberTake({ old: blank(), next: s }, false);
   assert.equal(vote.vector.length, 768);
+});
+
+test('local role plans retain continuous backing across lead changes', () => {
+  const p = producerFixture();
+  assert.equal(p.localPatternBeats('a four-bar bass line'), 16);
+  assert.equal(p.localPatternBeats('8 bars'), 32);
+  assert.equal(p.localPatternBeats('at 124 BPM'), null);
+  const sources = ['Guitar', 'Bass', 'Sax'].map((name) => ({ name }));
+  const plan = {
+    cast: { theme: 0, bass: 1, reply: 2 },
+    sections: ['theme bass', 'reply bass', 'theme bass'],
+  };
+  const compile = (x) => p.compileBand(p.localBandPlan(x, sources));
+  const { edits } = compile(plan);
+  assert.equal(edits[0].bars, 12);
+  assert.equal(edits[2].name, 'Bass');
+  assert.deepEqual(JSON.parse(JSON.stringify(edits[2].runs)), [[1, 12]]);
+  assert.throws(
+    () => compile({ ...plan, sections: ['theme reply'] }),
+    /competing/,
+  );
+  assert.throws(
+    () => compile({ ...plan, sections: ['air'] }),
+    /Missing source/,
+  );
+});
+
+test('local artist requests skip research', async () => {
+  const calls = [];
+  const p = producerFixture({
+    provider: 'local',
+    song: { tracks: [] },
+    progress: () => {},
+    bridge: async (op) => {
+      calls.push(op);
+      return [];
+    },
+  });
+  await p.productionContext(
+    'Something like Tame Impala. MIDI only.',
+    null,
+    true,
+  );
+  await p.productionContext('Write a bass line. MIDI only, no samples.', null);
+  assert.deepEqual(calls, []);
 });

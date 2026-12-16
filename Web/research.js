@@ -82,13 +82,18 @@ function summarize(t) {
   };
 }
 async function productionContext(q, scope, composing = false) {
-  const topic = /long take|heat m[ia]rage/i.test(researchTopic(q))
-      ? ''
-      : researchTopic(q),
+  const topic =
+      (typeof provider !== 'undefined' && provider === 'local') ||
+      /long take|heat m[ia]rage/i.test(researchTopic(q))
+        ? ''
+        : researchTopic(q),
     samples = material(song),
-    wantsCuts = /\b(sampl\w*|chop\w*|flip\w*|crate|slice\w*|breakbeat)\b/i.test(
-      q,
-    );
+    wantsCuts =
+      !(
+        typeof provider !== 'undefined' &&
+        provider === 'local' &&
+        samplePolicy(q) === 'none'
+      ) && /\b(sampl\w*|chop\w*|flip\w*|crate|slice\w*|breakbeat)\b/i.test(q);
   let study = null,
     warning = '';
   if (topic) {
