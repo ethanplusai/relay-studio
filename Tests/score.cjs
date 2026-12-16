@@ -628,6 +628,57 @@ test('an editable full song combines selected audio and notes without mutating t
     /Invalid instrument/,
   );
 });
+test('the Heat Mirage preset keeps performances continuous unless slicing is requested', () => {
+  const p = producerFixture();
+  for (const brief of [
+    p.leadExample,
+    'Use a guitar sample',
+    'No chopped guitar',
+    'Keep the sax intact',
+    'Avoid slicing up the loop',
+  ])
+    assert.equal(p.wantsChops(brief), false);
+  for (const brief of ['chop the sample', 'sliced guitar', 'stutter the hook'])
+    assert.equal(p.wantsChops(brief), true);
+  assert.doesNotMatch(
+    p.sessionDirection(p.leadExample, [{ grid: { beats: 16 } }]),
+    /cut the picked|"chops":/,
+  );
+});
+test('unsolicited chops cannot turn whole runs into fractions or start mid-note', async () => {
+  const p = producerFixture();
+  const context = {
+    wholePhrases: true,
+    samples: [{ name: 'Guitar', asset: 'A'.repeat(36), period: 16 }],
+  };
+  const edits = [
+    { track: 'song', bars: 16, bpm: 102 },
+    {
+      track: 'new',
+      sample: 0,
+      name: 'Hook',
+      period: 4,
+      chops: [[0, 1, 0.25]],
+      runs: [
+        [1, 8, 0.8, 3],
+        [13, 16, 0.7],
+      ],
+    },
+  ];
+  const song = await p.arrangeProduction(blank(), plan(...edits), context);
+  assert.deepEqual(
+    Array.from(song.tracks[0].clips, (c) => Array.from(c.slice(0, 4))),
+    [
+      [0, 32, 0, 0.8],
+      [48, 16, 0, 0.7],
+    ],
+  );
+  assert.ok(song.tracks[0].clips.every((c) => c[5] > 0));
+  context.wholePhrases = false;
+  const sliced = await p.arrangeProduction(blank(), plan(...edits), context);
+  assert.ok(sliced.tracks[0].clips.length > 2);
+});
+
 test('preview inspects both channels, silent bars and invalid renders', () => {
   const p = producerFixture();
   const mix = {
@@ -999,55 +1050,4 @@ test('an approved melody reaches A/B, leaving the starting song and buffers inta
   assert.equal(c.pending.b[0], 'new');
   assert.equal(JSON.stringify(song.tracks), original);
   assert.equal(c.waiting, false);
-});
-
-test('the Heat Mirage preset keeps performances continuous unless slicing is requested', () => {
-  const p = producerFixture();
-  for (const brief of [
-    p.leadExample,
-    'Use a guitar sample',
-    'No chopped guitar',
-    'Keep the sax intact',
-    'Avoid slicing up the loop',
-  ])
-    assert.equal(p.wantsChops(brief), false);
-  for (const brief of ['chop the sample', 'sliced guitar', 'stutter the hook'])
-    assert.equal(p.wantsChops(brief), true);
-  assert.doesNotMatch(
-    p.sessionDirection(p.leadExample, [{ grid: { beats: 16 } }]),
-    /cut the picked|"chops":/,
-  );
-});
-test('unsolicited chops cannot turn whole runs into fractions or start mid-note', async () => {
-  const p = producerFixture();
-  const context = {
-    wholePhrases: true,
-    samples: [{ name: 'Guitar', asset: 'A'.repeat(36), period: 16 }],
-  };
-  const edits = [
-    { track: 'song', bars: 16, bpm: 102 },
-    {
-      track: 'new',
-      sample: 0,
-      name: 'Hook',
-      period: 4,
-      chops: [[0, 1, 0.25]],
-      runs: [
-        [1, 8, 0.8, 3],
-        [13, 16, 0.7],
-      ],
-    },
-  ];
-  const song = await p.arrangeProduction(blank(), plan(...edits), context);
-  assert.deepEqual(
-    Array.from(song.tracks[0].clips, (c) => Array.from(c.slice(0, 4))),
-    [
-      [0, 32, 0, 0.8],
-      [48, 16, 0, 0.7],
-    ],
-  );
-  assert.ok(song.tracks[0].clips.every((c) => c[5] > 0));
-  context.wholePhrases = false;
-  const sliced = await p.arrangeProduction(blank(), plan(...edits), context);
-  assert.ok(sliced.tracks[0].clips.length > 2);
 });
