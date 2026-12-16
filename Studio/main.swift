@@ -225,6 +225,10 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         previous: d["previous"] as? String, reply: reply)
       return
     }
+    if op == "officialBuild" {
+      reply(Bundle.main.object(forInfoDictionaryKey: "TEMPUOfficialDistribution") as? Bool == true, nil)
+      return
+    }
     if op == "version" {
       reply(appVersion, nil)
       return

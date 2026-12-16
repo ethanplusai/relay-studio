@@ -26,7 +26,7 @@ Use **⌘O** to open either a `.tempu` project or a legacy `.relay` file. **⌘S
 
 ## Try it in a minute
 
-On first launch, the walkthrough introduces Studio chat and checks the agents on your Mac. Press **⌘,** for Settings at any time. Use **Agents** to check your connection, and **Updates** to check [GitHub Releases](https://github.com/ethanplusai/tempu/releases) manually. Updates never install automatically.
+On first launch, the walkthrough introduces Studio chat and checks the agents on your Mac. Press **⌘,** for Settings at any time. Use **Agents** to check your connection, and **Updates** to check for new signed versions manually. The official Mac download is a $29 lifetime purchase from Voyage Studios LLC. The MIT source stays free. For source builds, pull reviewed changes from this repository and rebuild locally. Updates never install automatically.
 
 <details><summary>First launch and agent setup</summary>
 

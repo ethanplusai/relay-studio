@@ -67,28 +67,29 @@ extension Host {
 }
 let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
 func checkRelease(_ reply: @escaping (Any?, String?) -> Void) {
-  let session = URLSession(configuration: .ephemeral)
-  let url = URL(string: "https://api.github.com/repos/ethanplusai/tempu/releases/latest")!
+  guard Bundle.main.object(forInfoDictionaryKey: "TEMPUOfficialDistribution") as? Bool == true else {
+    reply(nil, "Source build. Check the repository for changes.")
+    return
+  }
+  let url = URL(string: "https://tempu.ai/api/release")!
+  let config = URLSessionConfiguration.ephemeral
+  config.timeoutIntervalForRequest = 10
+  let session = URLSession(configuration: config)
   session.dataTask(with: url) { data, response, _ in
     defer { session.finishTasksAndInvalidate() }
-    let code = (response as? HTTPURLResponse)?.statusCode
     var version: String?
-    if code == 404 { version = "" }
-    if code == 200, let data, let release = try? JSONSerialization.jsonObject(with: data) as? Dict,
-      let tag = release["tag_name"] as? String,
-      tag.range(of: #"^v[0-9]+\.[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil,
-      let files = release["assets"] as? [Dict],
-      let file = files.first(where: { $0["name"] as? String == "TEMPU.zip" }),
-      file["state"] as? String == "uploaded", (file["size"] as? Int ?? 0) > 0,
-      file["browser_download_url"] as? String ==
-        "https://github.com/ethanplusai/tempu/releases/download/\(tag)/TEMPU.zip",
-      let digest = file["digest"] as? String,
-      digest.range(of: #"^sha256:[a-f0-9]{64}$"#, options: .regularExpression) != nil,
-      let notes = release["body"] as? String,
-      notes.contains("Apple notarization accepted"), notes.contains(String(digest.dropFirst(7)))
-    {
-      version =
-        tag.compare("v" + appVersion, options: .numeric) == .orderedDescending ? tag : "current"
+    if (response as? HTTPURLResponse)?.statusCode == 200,
+      response?.url?.host == url.host, let data,
+      let release = try? JSONSerialization.jsonObject(with: data) as? Dict {
+      if release["available"] as? Bool == false { version = "" }
+      else if release["available"] as? Bool == true,
+        let tag = release["version"] as? String,
+        tag.range(of: #"^v[0-9]+\.[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil,
+        let digest = release["digest"] as? String,
+        digest.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil,
+        let size = release["size"] as? Int, size > 0 {
+        version = tag.compare("v" + appVersion, options: .numeric) == .orderedDescending ? tag : "current"
+      }
     }
     let answer = version
     DispatchQueue.main.async {

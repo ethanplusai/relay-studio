@@ -326,7 +326,7 @@ function settingsView(page = 'general') {
     updates:
       '<div class="prefRow"><strong id="versionLabel">TEMPU</strong>' +
       btn('checkUpdates', 'Check now', 'outline') +
-      '</div><p role="status" id="releaseNote">Check GitHub for a newer signed build. No background downloads.</p>' +
+      '</div><p role="status" id="releaseNote">Check for a newer signed build. No background downloads.</p>' +
       btn('versions', 'View releases ↗'),
   };
   modal(
@@ -374,16 +374,27 @@ function settingsView(page = 'general') {
   if (page === 'updates') {
     const label = $('versionLabel');
     bridge('version').then((v) => (label.textContent += ' · ' + v));
-    on('versions', () => bridge('citation', repo + '/releases'));
+    const versions = $('versions'), note = $('releaseNote'), check = $('checkUpdates');
+    versions.disabled = check.disabled = true;
+    bridge('officialBuild').then((official) => {
+      if (!note.isConnected) return;
+      versions.disabled = false;
+      check.disabled = !official;
+      if (!official) {
+        versions.textContent = 'View source ↗';
+        note.textContent = 'Source build. Get updates from the MIT repository and rebuild locally.';
+      }
+      versions.onclick = () => bridge('citation', official ? 'https://tempu.ai/releases/' : repo);
+    });
     on('checkUpdates', async () => {
       const b = $('checkUpdates'),
         msg = $('releaseNote');
       b.disabled = true;
-      msg.textContent = 'Checking GitHub…';
+      msg.textContent = 'Checking for updates…';
       try {
         const tag = await bridge('release');
         msg.textContent = !tag
-          ? 'No signed releases published yet.'
+          ? 'Signed downloads are currently unavailable.'
           : tag === 'current'
             ? 'You have the latest version.'
             : 'TEMPU ' +
