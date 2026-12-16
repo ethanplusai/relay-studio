@@ -892,11 +892,41 @@ function setup() {
     if (view === 'arrange' && buffers.length === song.tracks.length) board();
   }).observe($('board'));
 }
+async function filmSession(project, prepared) {
+  song = project;
+  buffers = prepared;
+  setup();
+  zoom = 1;
+  cycle = false;
+  focus = null;
+  paint();
+  $('provider').textContent = 'Session replay';
+  await document.fonts.ready;
+  await ctx.resume();
+  play();
+  const frames = Math.ceil((song.bars * 240 * 30) / song.bpm);
+  let last = -1;
+  while (playing && last < frames - 1) {
+    updateTransport();
+    const frame = playing
+      ? Math.min(frames - 1, Math.floor((head * 60 * 30) / song.bpm))
+      : frames - 1;
+    if (frame > last) {
+      if (playing) position();
+      await bridge('filmFrame', String(frame));
+      last = frame;
+    } else await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  halt();
+  check(last >= frames - 5, 'Playback stopped during capture');
+}
 async function start() {
   if (window.rendering) {
     const project = valid(JSON.parse(await bridge('inputProject')));
-    const mix = await render(project, await prepare(project));
+    const prepared = await prepare(project);
+    const mix = await render(project, prepared);
     await bridge('outputMix', encode(wav(mix)));
+    if (window.filming) await filmSession(project, prepared);
     await bridge('finish', 'PASS ' + mix.length + ' stereo frames');
     return;
   }

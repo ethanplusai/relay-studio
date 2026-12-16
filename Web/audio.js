@@ -248,7 +248,9 @@ function backwards(buffer) {
 function graph(context, s, bufs, from, to, when, only = -1) {
   const beat = 60 / s.bpm,
     master = context.createGain();
-  master.gain.value = 0.68;
+  // Capture uses the offline mix as its soundtrack. Silence only the live
+  // monitor downstream of the track analysers.
+  master.gain.value = window.filming && context === ctx ? 0 : 0.68;
   const limiter = context.createDynamicsCompressor();
   limiter.threshold.value = -5;
   limiter.knee.value = 3;

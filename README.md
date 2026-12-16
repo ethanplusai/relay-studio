@@ -245,3 +245,22 @@ Start a separate practice session with `"build/TEMPU.app/Contents/MacOS/TEMPU" -
 Run `./Tests/check.sh` on a Mac with Node 22+ and an active desktop. It builds the app, runs the score tests, plays a short passage, verifies offline renders and refreshes the screenshots. Use `--compact` for a smaller test window. The optional `--voice-agents` flag submits a synthetic vocal-chain prompt to each signed-in agent. The offline checks exercise the Audio Unit with generated signals and use a simulated mic in the editor. They never record the room. The optional `--integration` flag uses both signed-in agents, a local Apple Loop and the configured stem separator. It spends provider usage on synthetic score and sample requests. The test host blocks paid Google calls and uses Lyria request and response fixtures.
 
 See [how the studio works](docs/architecture.md) for the edit protocol, audio path, dependencies and limitations.
+
+### Record a session replay
+
+Save your arrangement as a portable project. With FFmpeg installed, run these commands from the checkout on a Mac.
+
+```sh
+./build.sh
+./Tools/film.sh "/path/to/song.tempu" "/path/to/replay.mp4"
+```
+
+TEMPU plays the saved project in an isolated, muted app window and captures the actual arrangement view at 1440 × 960. The video follows the playback clock at 30 fps, holding the previous frame if a snapshot runs late. The soundtrack comes from the same project's offline bounce. Keep your Mac awake for the length of the song. The destination must be new.
+
+The replay shows the project title, track names and visible saved chat. Review them before publishing. It doesn't call an agent or record generation. For a short prompt-and-response demo, use a project with the intended exchange already saved. Long conversations and large arrangements can extend beyond the viewport.
+
+For an optional 4:5 phone edit of the first 16 bars, supply the project tempo. This preset moves from chat to the left side of the arrangement and back out. It works best with a short exchange and the first musical changes at bars 5 and 9. Change the camera points in `Tools/social.py` for other arrangements.
+
+```sh
+python3 Tools/social.py "/path/to/replay.mp4" "/path/to/phone.mp4" --bpm 100
+```

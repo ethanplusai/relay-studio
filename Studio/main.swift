@@ -3,7 +3,9 @@ import Cocoa
 import UniformTypeIdentifiers
 import WebKit
 
-let rendering = CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--render"
+let filming = CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--film"
+let rendering = filming || (CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--render")
+let filmFrames = FilmFrames()
 let testing = CommandLine.arguments.contains("--check") || rendering
 let practice = CommandLine.arguments.contains("--practice")
 let songwriting = CommandLine.arguments.contains("--songwriting") && !testing && !practice
@@ -92,7 +94,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
       config.websiteDataStore = .nonPersistent()
       config.userContentController.addUserScript(
         WKUserScript(
-          source: "window.rendering=" + (rendering ? "true" : "false")
+          source: "window.filming=" + (filming ? "true" : "false") + ";window.rendering=" + (rendering ? "true" : "false")
             + ";window.checking=true;window.samplerShot="
             + (CommandLine.arguments.contains("--sampler-shot") ? "true" : "false")
             + ";window.voiceAgents="
@@ -110,7 +112,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
       ? NSSize(width: 1000, height: 635)
       : NSSize(width: min(1460, screen.width - 24), height: min(900, screen.height - 28))
     window = TimelineWindow(
-      contentRect: NSRect(origin: .zero, size: size),
+      contentRect: NSRect(origin: .zero, size: filming ? FilmFrames.size : size),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
     window.title =
@@ -130,7 +132,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
     }
     let root = Bundle.main.resourceURL!.appendingPathComponent("Web")
     web.loadFileURL(root.appendingPathComponent("index.html"), allowingReadAccessTo: root)
-    if testing { DispatchQueue.main.asyncAfter(deadline: .now() + 420) { exit(2) } }
+    if testing { DispatchQueue.main.asyncAfter(deadline: .now() + (filming ? 1080 : 420)) { exit(2) } }
   }
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     guard mic.saving || mic.take?.armed == true else { return true }
@@ -367,9 +369,13 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
       }
       return
     }
+    if filming && op == "filmFrame", let frame = Int(value) {
+      filmFrames.capture(web, frame: frame, reply: reply)
+      return
+    }
     if testing && op == "finish" {
       try? fm.removeItem(at: support)
-      print(value)
+      if filming { fputs(value + "\n", stderr) } else { print(value) }
       exit(value.hasPrefix("PASS") ? 0 : 1)
     }
     let dest = target
